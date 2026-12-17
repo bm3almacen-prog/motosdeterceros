@@ -2375,6 +2375,19 @@
             outbox.push(copy);
             saveOutbox();
         }
+async function fetchSheets() {
+            const baseUrl = getSheetsUrl();
+            let data = null;
+            try {
+                const res = await fetch(`${baseUrl}?action=get_all&_t=${Date.now()}`, { redirect: "follow" });
+                if (res.ok) data = await res.json();
+            } catch (e) {}
+            if (!data) data = await jsonpRequest(`${baseUrl}?action=get_all`);
+            if (!data || data.ok === false || !Array.isArray(data.records)) {
+                throw new Error((data && data.error) || "Respuesta inválida del servidor Apps Script.");
+            }
+            return data;
+        }
 
         async function sendOp(op) {
             const baseUrl = getSheetsUrl();
