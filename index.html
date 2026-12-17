@@ -1179,6 +1179,7 @@
                         </div>
                         <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
                             <button type="button" class="btn btn-sm btn-emerald" onclick="syncFromGoogleSheets(true)">🔌 Sincronizar y Verificar</button>
+			    <button type="button" class="btn btn-sm btn-outline" onclick="outbox=[]; saveOutbox(); syncFromGoogleSheets(true); showToast('Cola de pendientes limpiada y sincronizando...', 'info');">🧹 Limpiar Cola Pendiente</button>
                         </div>
                         <div id="sheets-diag-box" class="hidden" style="margin-top:12px; background:#fff1f2; border:1px solid #fecdd3; border-radius:10px; padding:11px 14px; font-size:12px; color:#9f1239; line-height:1.45;"></div>
                     </div>
@@ -2289,40 +2290,99 @@
             return op.action + ":" + JSON.stringify(op).length + ":" + Date.now();
         }
 
-        function queueOp(op) {
-    const copy = JSON.parse(JSON.stringify(op));
-    if ((copy.action === "sync_personas" || copy.action === "upload_local") && !copy.personas) {
-        const personas = buildPersonasPayload();
-        if (personas.length) copy.personas = personas;
-    }
-    if (op.action === "delete" || op.action === "upsert") {
-        const k = opKey(copy);
-        outbox = outbox.filter(o => opKey(o) !== k);
-    }
-    outbox.push(copy);
-    saveOutbox();
-}
+        function stripFpImage(fp) {
+            if (!fp || typeof fp !== "object") return fp;
+            const { image, dataUrl, ...rest } = fp;
+            return rest;
+        }
 
-        async function fetchSheets() {
-            const baseUrl = getSheetsUrl();
-            let data = null;
-            try {
-                const res = await fetch(`${baseUrl}?action=get_all&_t=${Date.now()}`, { redirect: "follow" });
-                if (res.ok) data = await res.json();
-            } catch (e) {}
-            if (!data) data = await jsonpRequest(`${baseUrl}?action=get_all`);
-            if (!data || data.ok === false || !Array.isArray(data.records)) {
-                throw new Error((data && data.error) || "Respuesta inválida del servidor Apps Script.");
+        function sanitizeRecordForSheets(rec) {
+            if (!rec || typeof rec !== "object") return rec;
+            const copy = JSON.parse(JSON.stringify(rec));
+            if (copy.huellasIngreso) {
+                if (copy.huellasIngreso.entregado) copy.huellasIngreso.entregado = stripFpImage(copy.huellasIngreso.entregado);
+                if (copy.huellasIngreso.recibido) copy.huellasIngreso.recibido = stripFpImage(copy.huellasIngreso.recibido);
             }
-            return data;
+            if (copy.devolucion && copy.devolucion.huellas) {
+                if (copy.devolucion.huellas.entrega) copy.devolucion.huellas.entrega = stripFpImage(copy.devolucion.huellas.entrega);
+                if (copy.devolucion.huellas.recoge) copy.devolucion.huellas.recoge = stripFpImage(copy.devolucion.huellas.recoge);
+            }
+            if (Array.isArray(copy.traslados)) {
+                copy.traslados = copy.traslados.map(t => {
+                    if (t && t.huellas) {
+                        if (t.huellas.entrega) t.huellas.entrega = stripFpImage(t.huellas.entrega);
+                        if (t.huellas.transportista) t.huellas.transportista = stripFpImage(t.huellas.transportista);
+                        if (t.huellas.recibe) t.huellas.recibe = stripFpImage(t.huellas.recibe);
+                    }
+                    return t;
+                });
+            }
+            return copy;
+        }
+
+        function restoreFpImage(fp) {
+            if (!fp || typeof fp !== "object") return fp;
+            if (!fp.image && fp.hash) {
+                fp.image = generateFingerprintDataURL(String(fp.hash));
+            }
+            return fp;
+        }
+
+        function hydrateRecordFromSheets(rec) {
+            if (!rec || typeof rec !== "object") return rec;
+            if (rec.huellasIngreso) {
+                if (rec.huellasIngreso.entregado) restoreFpImage(rec.huellasIngreso.entregado);
+                if (rec.huellasIngreso.recibido) restoreFpImage(rec.huellasIngreso.recibido);
+            }
+            if (rec.devolucion && rec.devolucion.huellas) {
+                if (rec.devolucion.huellas.entrega) restoreFpImage(rec.devolucion.huellas.entrega);
+                if (rec.devolucion.huellas.recoge) restoreFpImage(rec.devolucion.huellas.recoge);
+            }
+            if (Array.isArray(rec.traslados)) {
+                rec.traslados.forEach(t => {
+                    if (t && t.huellas) {
+                        if (t.huellas.entrega) restoreFpImage(t.huellas.entrega);
+                        if (t.huellas.transportista) restoreFpImage(t.huellas.transportista);
+                        if (t.huellas.recibe) restoreFpImage(t.huellas.recibe);
+                    }
+                });
+            }
+            return rec;
+        }
+
+        function sanitizeOpForSheets(op) {
+            const copy = JSON.parse(JSON.stringify(op));
+            if (copy.record) copy.record = sanitizeRecordForSheets(copy.record);
+            if (Array.isArray(copy.records)) copy.records = copy.records.map(sanitizeRecordForSheets);
+            if (copy.huellas && typeof copy.huellas === "object") {
+                Object.keys(copy.huellas).forEach(k => {
+                    if (copy.huellas[k]) copy.huellas[k] = stripFpImage(copy.huellas[k]);
+                });
+            }
+            return copy;
+        }
+
+        function queueOp(op) {
+            const copy = sanitizeOpForSheets(op);
+            if ((copy.action === "sync_personas" || copy.action === "upload_local") && !copy.personas) {
+                const personas = buildPersonasPayload();
+                if (personas.length) copy.personas = personas;
+            }
+            if (op.action === "delete" || op.action === "upsert") {
+                const k = opKey(copy);
+                outbox = outbox.filter(o => opKey(o) !== k);
+            }
+            outbox.push(copy);
+            saveOutbox();
         }
 
         async function sendOp(op) {
             const baseUrl = getSheetsUrl();
+            const cleanOp = sanitizeOpForSheets(op);
             const options = {
                 method: "POST",
                 headers: { "Content-Type": "text/plain;charset=utf-8" },
-                body: JSON.stringify(op)
+                body: JSON.stringify(cleanOp)
             };
             let data = null;
             try {
@@ -2382,7 +2442,7 @@
                 const merged = new Map(
                     data.records
                         .filter(r => r && r.id && !deletedIds.has(String(r.id)))
-                        .map(r => [r.id, r])
+                        .map(r => [r.id, hydrateRecordFromSheets(r)])
                 );
 
                 outbox.forEach(op => {
