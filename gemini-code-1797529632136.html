@@ -1,1 +1,3305 @@
-asas
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BM3 MOTOS SRL — Recepción, Devolución y Traslados</title>
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+    <style>
+        :root {
+            --bg-app: #eef2f6;
+            --bg-surface: #ffffff;
+            --bg-subtle: #f8fafc;
+            --bg-muted: #f1f5f9;
+            --navy-950: #091120;
+            --navy-900: #0f172a;
+            --navy-800: #1e293b;
+            --slate-600: #475569;
+            --slate-500: #64748b;
+            --slate-300: #cbd5e1;
+            --slate-200: #e2e8f0;
+            --amber-600: #d97706;
+            --amber-500: #f59e0b;
+            --amber-100: #fef3c7;
+            --amber-50: #fffbeb;
+            --emerald-700: #047857;
+            --emerald-600: #059669;
+            --emerald-100: #d1fae5;
+            --emerald-50: #ecfdf5;
+            --rose-600: #e11d48;
+            --rose-100: #ffe4e6;
+            --sky-700: #0369a1;
+            --sky-50: #f0f9ff;
+            --indigo-50: #eef2ff;
+            --radius-xl: 16px;
+            --radius-lg: 12px;
+            --radius-md: 9px;
+            --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
+            --shadow-md: 0 8px 24px -6px rgba(15, 23, 42, 0.12);
+            --shadow-lg: 0 20px 45px -12px rgba(15, 23, 42, 0.25);
+        }
+
+        *, *::before, *::after { box-sizing: border-box; }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            font-family: "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-app);
+            color: var(--navy-900);
+            line-height: 1.45;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .hidden { display: none !important; }
+
+        .topbar {
+            background: linear-gradient(135deg, var(--navy-950) 0%, var(--navy-800) 100%);
+            color: #ffffff;
+            border-bottom: 3px solid var(--amber-500);
+            position: sticky;
+            top: 0;
+            z-index: 30;
+            box-shadow: var(--shadow-md);
+        }
+
+        .topbar-inner {
+            max-width: 1320px;
+            margin: 0 auto;
+            padding: 14px 20px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+        }
+
+        .brand { display: flex; align-items: center; gap: 12px; }
+
+        .brand-mark {
+            width: 44px;
+            height: 44px;
+            border-radius: 11px;
+            background: linear-gradient(135deg, var(--amber-500), var(--amber-600));
+            color: var(--navy-950);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            box-shadow: 0 4px 12px rgba(245, 158, 11, 0.35);
+        }
+
+        .brand-title { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
+        .brand-sub { margin: 2px 0 0; font-size: 11.5px; color: #cbd5e1; }
+
+        .kpi-strip { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+        .kpi-pill {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-radius: 10px;
+            padding: 6px 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+        }
+
+        .kpi-pill strong { font-size: 15px; font-weight: 800; }
+        .kpi-amber strong { color: #fbbf24; }
+        .kpi-emerald strong { color: #34d399; }
+
+        .sync-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 6px 12px;
+            border-radius: 999px;
+            font-size: 11.5px;
+            font-weight: 700;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            background: rgba(15, 23, 42, 0.7);
+            color: #e2e8f0;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .sync-badge:hover { background: rgba(255, 255, 255, 0.12); }
+
+        .sync-dot { width: 8px; height: 8px; border-radius: 50%; background: #94a3b8; flex-shrink: 0; }
+        .sync-badge.online { border-color: rgba(52, 211, 153, 0.45); background: rgba(6, 78, 59, 0.55); color: #a7f3d0; }
+        .sync-badge.online .sync-dot { background: #34d399; box-shadow: 0 0 8px #34d399; }
+        .sync-badge.syncing { border-color: rgba(251, 191, 36, 0.55); background: rgba(120, 53, 15, 0.55); color: #fde68a; }
+        .sync-badge.syncing .sync-dot { background: #fbbf24; }
+        .sync-badge.error { border-color: rgba(251, 113, 133, 0.5); background: rgba(136, 19, 55, 0.55); color: #fecdd3; }
+        .sync-badge.error .sync-dot { background: #fb7185; }
+
+        .nav-bar { background: rgba(9, 17, 32, 0.65); border-top: 1px solid rgba(255, 255, 255, 0.08); }
+        .nav-inner { max-width: 1320px; margin: 0 auto; padding: 8px 20px; display: flex; gap: 8px; overflow-x: auto; }
+
+        .nav-btn {
+            appearance: none;
+            border: 1px solid transparent;
+            background: transparent;
+            color: #cbd5e1;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 600;
+            padding: 9px 15px;
+            border-radius: var(--radius-md);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            white-space: nowrap;
+            transition: all 0.18s ease;
+        }
+
+        .nav-btn:hover { background: rgba(255, 255, 255, 0.08); color: #ffffff; }
+        .nav-btn.active {
+            background: var(--amber-500);
+            color: var(--navy-950);
+            font-weight: 700;
+            box-shadow: 0 2px 10px rgba(245, 158, 11, 0.35);
+        }
+
+        .main-container { max-width: 1320px; margin: 0 auto; padding: 22px 20px 56px; }
+
+        .section-header-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--slate-200);
+            border-radius: var(--radius-xl);
+            padding: 20px 24px;
+            margin-bottom: 20px;
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+        }
+
+        .tag-badge {
+            display: inline-block;
+            background: var(--navy-900);
+            color: #fbbf24;
+            font-size: 10.5px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            padding: 4px 10px;
+            border-radius: 999px;
+            margin-bottom: 6px;
+        }
+
+        .tag-badge.emerald { background: var(--emerald-700); color: #ffffff; }
+        .tag-badge.blue { background: #1d4ed8; color: #ffffff; }
+
+        .section-title { margin: 0; font-size: 21px; font-weight: 800; color: var(--navy-900); letter-spacing: -0.015em; }
+        .section-desc { margin: 4px 0 0; font-size: 13px; color: var(--slate-600); }
+
+        .folio-box {
+            background: var(--bg-subtle);
+            border: 1px solid var(--slate-200);
+            border-radius: var(--radius-lg);
+            padding: 10px 16px;
+            text-align: right;
+        }
+
+        .folio-box small { display: block; font-size: 10px; font-weight: 700; text-transform: uppercase; color: var(--slate-500); letter-spacing: 0.05em; }
+        .folio-box strong { font-family: "Courier New", Courier, monospace; font-size: 16px; font-weight: 800; color: var(--navy-900); }
+
+        .panel-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--slate-200);
+            border-radius: var(--radius-xl);
+            overflow: hidden;
+            margin-bottom: 20px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .panel-head {
+            background: var(--navy-900);
+            color: #ffffff;
+            padding: 13px 20px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .panel-head.emerald { background: var(--emerald-700); }
+        .panel-head.blue { background: linear-gradient(135deg, #1e3a8a 0%, #0f172a 100%); }
+        .panel-head-title { margin: 0; font-size: 14.5px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+        .panel-body { padding: 20px; }
+
+        .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+        .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+        .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+        .span-2 { grid-column: span 2; }
+        .span-3 { grid-column: span 3; }
+
+        @media (max-width: 960px) {
+            .grid-4, .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .span-3 { grid-column: span 2; }
+        }
+
+        @media (max-width: 640px) {
+            .grid-4, .grid-3, .grid-2 { grid-template-columns: 1fr; }
+            .span-2, .span-3 { grid-column: span 1; }
+            .main-container { padding: 14px 12px 48px; }
+            .panel-body, .section-header-card { padding: 15px; }
+        }
+
+        .field-label-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+
+        label {
+            display: block;
+            font-size: 11.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--navy-800);
+        }
+
+        .hint-text { font-size: 11px; font-weight: 600; color: var(--slate-500); }
+        .hint-text.ok { color: var(--emerald-600); font-weight: 700; }
+        .hint-text.warn { color: var(--amber-600); font-weight: 700; }
+
+        .auto-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            background: var(--emerald-100);
+            color: var(--emerald-700);
+            font-size: 10.5px;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 999px;
+        }
+
+        .input-group { display: flex; align-items: stretch; gap: 6px; }
+        .input-wrap { position: relative; flex: 1; }
+
+        input[type="text"],
+        input[type="password"],
+        input[type="number"],
+        input[type="datetime-local"],
+        select,
+        textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid var(--slate-300);
+            border-radius: var(--radius-md);
+            background: var(--bg-subtle);
+            color: var(--navy-900);
+            font-family: inherit;
+            font-size: 13.5px;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            background: #ffffff;
+            border-color: var(--amber-500);
+            box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.18);
+        }
+
+        input.invalid-field, select.invalid-field, textarea.invalid-field {
+            border-color: var(--rose-600) !important;
+            background: #fff1f2 !important;
+            box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.18) !important;
+        }
+
+        .mono-bold { font-family: "Courier New", Courier, monospace !important; font-weight: 700 !important; letter-spacing: 0.03em; }
+
+        .field-highlight {
+            background: var(--emerald-50) !important;
+            border-color: var(--emerald-600) !important;
+            box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.2) !important;
+        }
+
+        .icon-btn {
+            appearance: none;
+            border: 1px solid var(--slate-300);
+            background: var(--bg-muted);
+            color: var(--navy-800);
+            border-radius: var(--radius-md);
+            padding: 0 11px;
+            min-height: 40px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.15s ease;
+            flex-shrink: 0;
+            font-size: 14px;
+        }
+
+        .icon-btn:hover { background: var(--slate-200); }
+        .icon-btn.dark { background: var(--navy-900); border-color: var(--navy-900); color: #fbbf24; }
+        .icon-btn.emerald { background: var(--emerald-700); border-color: var(--emerald-700); color: #ffffff; }
+        .icon-btn.sky { background: var(--sky-50); border-color: #bae6fd; color: var(--sky-700); }
+        .icon-btn.amber { background: var(--amber-100); border-color: #fcd34d; color: #92400e; }
+
+        .gestor-box { background: var(--amber-50); border: 1px solid #fde68a; border-radius: var(--radius-lg); padding: 12px; }
+        .gestor-box label { color: #78350f; }
+        .gestor-box input, .gestor-box select { background: #ffffff; border-color: #fcd34d; }
+
+        .almacen-box { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: var(--radius-lg); padding: 12px; }
+        .almacen-box label { color: #0f172a; }
+        .almacen-box input, .almacen-box select { background: #ffffff; border-color: #cbd5e1; }
+
+        .sunarp-ocr-bar {
+            margin-top: 8px;
+            background: #f0f9ff;
+            border: 1px dashed #38bdf8;
+            border-radius: 8px;
+            padding: 7px 10px;
+            font-size: 11.5px;
+            color: #0369a1;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .sunarp-ocr-bar.loading { background: #fffbeb; border-color: #f59e0b; color: #92400e; }
+        .sunarp-ocr-bar.done { background: #ecfdf5; border-color: #10b981; color: #065f46; }
+
+        .fp-panel {
+            margin-top: 10px;
+            background: #ffffff;
+            border: 1px dashed #94a3b8;
+            border-radius: 10px;
+            padding: 8px 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .fp-panel.signed { border-style: solid; border-color: #6ee7b7; background: #ecfdf5; }
+
+        .fp-mini-preview {
+            width: 38px;
+            height: 48px;
+            border-radius: 6px;
+            border: 1px solid #cbd5e1;
+            background: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            flex-shrink: 0;
+            cursor: pointer;
+        }
+
+        .fp-mini-preview img { width: 100%; height: 100%; object-fit: contain; }
+        .fp-meta { flex: 1; min-width: 0; font-size: 11px; line-height: 1.3; }
+        .fp-meta strong { display: block; color: var(--navy-900); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .fp-meta span { color: var(--slate-500); font-family: "Courier New", monospace; font-size: 10px; }
+
+        .checklist-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+        @media (max-width: 960px) { .checklist-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        @media (max-width: 600px) { .checklist-grid { grid-template-columns: 1fr; } }
+
+        .part-card {
+            border: 1px solid var(--slate-200);
+            background: var(--bg-subtle);
+            border-radius: var(--radius-lg);
+            padding: 11px 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .part-card.state-bueno { border-color: #a7f3d0; background: #f6fef9; }
+        .part-card.state-regular { border-color: #fde68a; background: #fffdf5; }
+        .part-card.state-malo, .part-card.state-faltante { border-color: #fecdd3; background: #fff6f7; }
+
+        .part-name { font-size: 13px; font-weight: 700; color: var(--navy-900); }
+        .part-select { width: auto !important; min-width: 145px; padding: 7px 10px !important; font-size: 12.5px !important; font-weight: 700 !important; }
+
+        .add-part-row {
+            margin-top: 14px;
+            padding-top: 14px;
+            border-top: 1px dashed var(--slate-300);
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .add-part-row input { max-width: 320px; }
+
+        .btn {
+            appearance: none;
+            border: 1px solid transparent;
+            border-radius: var(--radius-lg);
+            padding: 11px 18px;
+            font-family: inherit;
+            font-size: 13.5px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.16s ease;
+        }
+
+        .btn-sm { padding: 7px 12px; font-size: 12px; border-radius: var(--radius-md); }
+        .btn-xs { padding: 5px 9px; font-size: 11px; border-radius: 7px; }
+        .btn-primary { background: var(--navy-900); color: #ffffff; }
+        .btn-amber { background: linear-gradient(135deg, var(--amber-500), var(--amber-600)); color: var(--navy-950); box-shadow: 0 4px 12px rgba(245, 158, 11, 0.28); }
+        .btn-emerald { background: var(--emerald-700); color: #ffffff; box-shadow: 0 4px 12px rgba(4, 120, 87, 0.25); }
+        .btn-outline { background: #ffffff; border-color: var(--slate-300); color: var(--navy-800); }
+        .btn-outline:hover { background: var(--bg-muted); }
+        .btn-danger-ghost { background: var(--rose-100); border-color: #fecdd3; color: var(--rose-600); }
+
+        .action-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; }
+        .action-group { display: flex; flex-wrap: wrap; gap: 10px; }
+
+        .toolbar-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+        .filter-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+
+        .filter-pill {
+            appearance: none;
+            border: 1px solid var(--slate-300);
+            background: #ffffff;
+            color: var(--navy-800);
+            padding: 8px 14px;
+            border-radius: 999px;
+            font-family: inherit;
+            font-size: 12.5px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .filter-pill.active { background: var(--navy-900); border-color: var(--navy-900); color: #ffffff; }
+
+        .records-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+        @media (max-width: 900px) { .records-grid { grid-template-columns: 1fr; } }
+
+        .record-card {
+            background: #ffffff;
+            border: 1px solid var(--slate-200);
+            border-radius: var(--radius-xl);
+            padding: 18px;
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 14px;
+        }
+
+        .record-card.status-almacen { border-left: 5px solid var(--amber-500); }
+        .record-card.status-entregado { border-left: 5px solid var(--emerald-600); }
+        .record-top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px; }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 11px;
+            border-radius: 999px;
+            font-size: 11.5px;
+            font-weight: 800;
+            text-transform: uppercase;
+        }
+
+        .status-badge.almacen { background: var(--amber-100); color: #92400e; border: 1px solid #fcd34d; }
+        .status-badge.entregado { background: var(--emerald-100); color: var(--emerald-700); border: 1px solid #6ee7b7; }
+
+        .record-meta-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px 14px;
+            background: var(--bg-subtle);
+            border: 1px solid var(--slate-200);
+            border-radius: var(--radius-lg);
+            padding: 12px;
+            font-size: 12.5px;
+        }
+
+        .record-meta-grid span { color: var(--slate-500); font-size: 11px; display: block; text-transform: uppercase; font-weight: 700; }
+        .record-meta-grid strong { color: var(--navy-900); }
+
+        .devolucion-info-box {
+            background: var(--emerald-50);
+            border: 1px solid #a7f3d0;
+            border-radius: var(--radius-md);
+            padding: 9px 12px;
+            font-size: 12px;
+            color: #064e3b;
+        }
+
+        .traslado-info-box {
+            background: var(--indigo-50);
+            border: 1px solid #c7d2fe;
+            border-radius: var(--radius-md);
+            padding: 9px 12px;
+            font-size: 12px;
+            color: #312e81;
+        }
+
+        .record-actions { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 10px; border-top: 1px solid var(--slate-100); }
+
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(9, 17, 32, 0.72);
+            z-index: 60;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            overflow-y: auto;
+        }
+
+        .modal-shell {
+            background: #e2e8f0;
+            border-radius: var(--radius-xl);
+            width: 100%;
+            max-width: 920px;
+            max-height: 92vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: var(--shadow-lg);
+        }
+
+        .modal-toolbar {
+            background: var(--navy-900);
+            color: #ffffff;
+            padding: 12px 18px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .modal-scroll-area { padding: 20px; overflow-y: auto; display: flex; justify-content: center; }
+
+        .a4-sheet {
+            width: 210mm;
+            min-height: 297mm;
+            background: #ffffff;
+            color: #0f172a;
+            padding: 11mm 13mm;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+            font-size: 10.5px;
+            line-height: 1.35;
+        }
+
+        .doc-header {
+            border: 2px solid #0f172a;
+            border-radius: 6px;
+            padding: 9px 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 10px;
+        }
+
+        .doc-header.restitucion { border-color: #065f46; background: #f6fefb; }
+        .doc-header.traslado { border-color: #1d4ed8; background: #f5f9ff; }
+        .doc-folio-box { border-left: 2px solid #0f172a; padding-left: 12px; text-align: right; white-space: nowrap; }
+        .doc-header.restitucion .doc-folio-box { border-left-color: #065f46; }
+        .doc-header.traslado .doc-folio-box { border-left-color: #1d4ed8; }
+
+        .doc-sec-title {
+            background: #0f172a;
+            color: #ffffff;
+            font-size: 9.5px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            padding: 4px 8px;
+            border-radius: 3px;
+            margin: 8px 0 5px;
+        }
+
+        .doc-sec-title.restitucion { background: #065f46; }
+        .doc-sec-title.traslado { background: #1e3a8a; }
+
+        .doc-table { width: 100%; border-collapse: collapse; font-size: 10px; }
+        .doc-table th, .doc-table td { border: 1px solid #94a3b8; padding: 4px 6px; text-align: left; vertical-align: top; }
+        .doc-table th { background: #f1f5f9; font-weight: 700; color: #0f172a; }
+
+        .checklist-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .doc-obs-box { border: 1px solid #94a3b8; border-radius: 4px; padding: 6px 8px; min-height: 38px; background: #fafafa; font-size: 10px; }
+        .doc-legal-box { border: 1px solid #6ee7b7; background: #ecfdf5; border-radius: 4px; padding: 6px 8px; font-size: 9.2px; color: #064e3b; margin-top: 8px; }
+
+        .signatures-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+        .signatures-row.cols-3 { grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+
+        .sig-card {
+            border: 1px solid #64748b;
+            border-radius: 5px;
+            padding: 8px 10px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            min-height: 122px;
+        }
+
+        .sig-body-flex { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; margin-top: 18px; }
+        .sig-line-block { flex: 1; border-top: 1.5px solid #0f172a; padding-top: 4px; text-align: center; font-size: 8.8px; }
+
+        .huella-box {
+            width: 58px;
+            height: 74px;
+            border: 1px dashed #475569;
+            border-radius: 5px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 2px;
+            font-size: 7px;
+            color: #475569;
+            text-align: center;
+            flex-shrink: 0;
+            background: #ffffff;
+        }
+
+        .huella-box.has-print { border: 1px solid #1e3a8a; background: #f8fafc; cursor: pointer; }
+        .huella-box img { width: 100%; height: 58px; object-fit: contain; display: block; }
+        .huella-box .fp-tag { font-size: 6px; font-weight: 800; color: #1e3a8a; line-height: 1; text-transform: uppercase; margin-top: 1px; }
+
+        .toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 80; display: flex; flex-direction: column; gap: 8px; max-width: 390px; }
+        .toast-msg {
+            background: var(--navy-900);
+            color: #ffffff;
+            border-left: 4px solid var(--amber-500);
+            border-radius: var(--radius-lg);
+            padding: 12px 15px;
+            font-size: 13px;
+            font-weight: 600;
+            box-shadow: var(--shadow-lg);
+        }
+        .toast-msg.success { border-left-color: var(--emerald-600); }
+        .toast-msg.error { border-left-color: var(--rose-600); }
+        .toast-msg.info { border-left-color: #38bdf8; }
+
+        #print-area { display: none; }
+
+        @media print {
+            @page { size: A4 portrait; margin: 8mm; }
+            html { background: #ffffff !important; }
+            * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            body.printing-acta { background: #ffffff !important; margin: 0 !important; padding: 0 !important; min-height: 0 !important; }
+            body.printing-acta > *:not(#print-area) { display: none !important; }
+            body.printing-acta #print-area { display: block !important; }
+            #print-area .a4-sheet { width: 100% !important; min-height: 0 !important; padding: 0 !important; box-shadow: none !important; }
+            .page-break-before { break-before: page; page-break-before: always; }
+        }
+    </style>
+</head>
+<body>
+
+    <header class="topbar">
+        <div class="topbar-inner">
+            <div class="brand">
+                <div class="brand-mark" aria-hidden="true">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="18.5" cy="17.5" r="3.5"/>
+                        <circle cx="5.5" cy="17.5" r="3.5"/>
+                        <circle cx="15" cy="5" r="1"/>
+                        <path d="M12 17.5V14l-3-3 4-3 2 3h2"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="brand-title">MotoCustodia <span style="color:#fbbf24;">ERP</span></h1>
+                    <p class="brand-sub">BM3 MOTOS SRL • Recepción, Devolución, Traslados y Huella Biométrica • <strong>Versión 5.0</strong></p>
+                </div>
+            </div>
+
+            <div class="kpi-strip">
+                <button type="button" id="header-sync-badge" class="sync-badge" onclick="syncFromGoogleSheets(true)" title="Clic para sincronizar ahora con Google Sheets">
+                    <span class="sync-dot"></span>
+                    <span id="header-sync-text">Sincronizando...</span>
+                </button>
+                <div class="kpi-pill kpi-amber"><span>En Almacén:</span><strong id="kpi-almacen">0</strong></div>
+                <div class="kpi-pill kpi-emerald"><span>Entregadas:</span><strong id="kpi-entregadas">0</strong></div>
+                <div class="kpi-pill"><span>Total Actas:</span><strong id="kpi-total">0</strong></div>
+            </div>
+        </div>
+
+        <nav class="nav-bar" aria-label="Secciones principales">
+            <div class="nav-inner">
+                <button id="tab-btn-ingreso" class="nav-btn active" onclick="switchTab('ingreso')"><span>1. Recepción (Ingreso)</span></button>
+                <button id="tab-btn-historial" class="nav-btn" onclick="switchTab('historial')"><span>2. Historial de Unidades</span></button>
+                <button id="tab-btn-devolucion" class="nav-btn" onclick="switchTab('devolucion')"><span>3. Entrega / Devolución</span></button>
+                <button id="tab-btn-config" class="nav-btn" onclick="switchTab('config')"><span>4. Configuración y API</span></button>
+                <button id="tab-btn-traslado" class="nav-btn" onclick="switchTab('traslado')"><span>5. Traslados a Sedes</span></button>
+            </div>
+        </nav>
+    </header>
+
+    <main class="main-container">
+
+        <!-- VISTA 1: RECEPCIÓN -->
+        <section id="view-ingreso">
+            <div class="section-header-card">
+                <div>
+                    <span class="tag-badge">Recuperación de Deuda • Internamiento</span>
+                    <h2 class="section-title">Acta de Recepción de Motocicleta</h2>
+                    <p class="section-desc">Seleccione o registre gestores y encargados, confirme su huella biométrica con el celular y consulte SUNARP (📷 / Ctrl+V).</p>
+                </div>
+                <div class="folio-box">
+                    <small>Próximo Folio de Ingreso</small>
+                    <strong id="next-folio-preview">REC-2026-001</strong>
+                </div>
+            </div>
+
+            <form id="form-ingreso" novalidate onsubmit="handleSaveIngreso(event, 'save_only')">
+                <div class="panel-card">
+                    <div class="panel-head">
+                        <h3 class="panel-head-title">A. Datos del Titular / Cliente y Responsables de Recepción</h3>
+                        <span style="font-size:12px; color:#cbd5e1;">Cada persona (DNI) posee <strong>1 sola huella dactilar única</strong></span>
+                    </div>
+                    <div class="panel-body">
+                        <div class="grid-3">
+                            <div>
+                                <div class="field-label-row">
+                                    <label for="ing-cliente-dni">DNI / Documento *</label>
+                                    <span id="status-ing-cliente-dni" class="hint-text">8 dígitos = auto-consulta</span>
+                                </div>
+                                <div class="input-group">
+                                    <div class="input-wrap">
+                                        <input type="text" id="ing-cliente-dni" data-label="DNI / Documento del Titular" class="mono-bold" maxlength="15" required placeholder="Ej. 47470048"
+                                            oninput="clearInvalid(this); handleDniInput(this.value, 'ing-cliente')">
+                                    </div>
+                                    <button type="button" class="icon-btn dark" title="Consultar DNI" onclick="lookupDniManual('ing-cliente')">🔍</button>
+                                    <button type="button" class="icon-btn" title="Pegar texto copiado de RENIEC" onclick="pasteSmartDni('ing-cliente')">📋</button>
+                                </div>
+                            </div>
+
+                            <div class="span-2">
+                                <div class="field-label-row">
+                                    <label for="ing-cliente-nombre">Nombre Completo del Titular / Cliente *</label>
+                                    <span id="badge-auto-ing-cliente" class="auto-chip hidden">✓ Autocompletado</span>
+                                </div>
+                                <input type="text" id="ing-cliente-nombre" data-label="Nombre Completo del Titular" required placeholder="Apellidos y nombres completos del titular" oninput="clearInvalid(this)">
+                            </div>
+
+                            <div>
+                                <label for="ing-cliente-telefono">Teléfono de Contacto</label>
+                                <input type="text" id="ing-cliente-telefono" placeholder="Ej. 987 654 321">
+                            </div>
+
+                            <div>
+                                <label for="ing-fecha">Fecha y Hora de Ingreso *</label>
+                                <input type="datetime-local" id="ing-fecha" data-label="Fecha y Hora de Ingreso" required oninput="clearInvalid(this)">
+                            </div>
+
+                            <div>
+                                <label for="ing-motivo">Motivo / N° Contrato o Crédito</label>
+                                <input type="text" id="ing-motivo" value="Recuperación por deuda / mora" placeholder="N° Contrato o expediente">
+                            </div>
+
+                            <div class="gestor-box">
+                                <div class="field-label-row">
+                                    <label for="ing-entregado-select">Entregado por (Gestor / Recuperadora) *</label>
+                                    <span id="status-ing-entregado-dni" class="hint-text"></span>
+                                </div>
+                                <div class="input-group" style="margin-bottom:8px;">
+                                    <select id="ing-entregado-select" onchange="selectPersonFromDirectory('gestores', this.value, 'ing-entregado')">
+                                        <option value="">-- Seleccionar gestor guardado --</option>
+                                    </select>
+                                    <button type="button" class="icon-btn amber" title="Agregar nuevo gestor a la lista" onclick="manualAddPerson('gestores', 'ing-entregado')">+</button>
+                                </div>
+                                <div class="input-group" style="margin-bottom:8px;">
+                                    <input type="text" id="ing-entregado-dni" data-label="DNI del Gestor" class="mono-bold" maxlength="8" inputmode="numeric" placeholder="DNI (8 dígitos) del gestor"
+                                        oninput="clearInvalid(this); handleDniInput(this.value, 'ing-entregado')">
+                                    <button type="button" class="icon-btn dark" title="Consultar DNI gestor" onclick="lookupDniManual('ing-entregado')">🔍</button>
+                                </div>
+                                <input type="text" id="ing-entregado-nombre" data-label="Nombre del Gestor / Recuperadora" required placeholder="Nombre completo del gestor" oninput="clearInvalid(this)">
+                                <div id="fp-panel-ing-entregado" class="fp-panel">
+                                    <div class="fp-mini-preview" onclick="verifyFingerprintFromSlot('ing-entregado')" title="Ver huella">
+                                        <span style="font-size:18px; color:#94a3b8;">🫆</span>
+                                    </div>
+                                    <div class="fp-meta">
+                                        <strong>Sin huella estampada</strong>
+                                        <span>Requiere DNI 8 dígitos</span>
+                                    </div>
+                                    <button type="button" class="btn btn-xs btn-amber" onclick="stampFingerprintSlot('ing-entregado', 'Gestor / Recuperadora')">Estampar</button>
+                                </div>
+                            </div>
+
+                            <div class="almacen-box">
+                                <div class="field-label-row">
+                                    <label for="ing-recibido-select">Recibido por (Almacén / Custodia) *</label>
+                                    <span id="status-ing-recibido-dni" class="hint-text">Encargado de patio</span>
+                                </div>
+                                <div class="input-group" style="margin-bottom:8px;">
+                                    <select id="ing-recibido-select" onchange="selectPersonFromDirectory('almacen', this.value, 'ing-recibido')">
+                                        <option value="">-- Seleccionar encargado guardado --</option>
+                                    </select>
+                                    <button type="button" class="icon-btn dark" title="Agregar nuevo encargado a la lista" onclick="manualAddPerson('almacen', 'ing-recibido')">+</button>
+                                </div>
+                                <div class="input-group" style="margin-bottom:8px;">
+                                    <input type="text" id="ing-recibido-dni" data-label="DNI de quien recibe en almacén" class="mono-bold" maxlength="8" inputmode="numeric" placeholder="DNI (8 dígitos) del encargado"
+                                        oninput="clearInvalid(this); handleDniInput(this.value, 'ing-recibido')">
+                                    <button type="button" class="icon-btn dark" title="Consultar DNI encargado" onclick="lookupDniManual('ing-recibido')">🔍</button>
+                                </div>
+                                <input type="text" id="ing-recibido-nombre" data-label="Recibido por (Almacén / Custodia)" required placeholder="Nombre completo de quien recibe en almacén" oninput="clearInvalid(this)">
+                                <div id="fp-panel-ing-recibido" class="fp-panel">
+                                    <div class="fp-mini-preview" onclick="verifyFingerprintFromSlot('ing-recibido')" title="Ver huella">
+                                        <span style="font-size:18px; color:#94a3b8;">🫆</span>
+                                    </div>
+                                    <div class="fp-meta">
+                                        <strong>Sin huella estampada</strong>
+                                        <span>Requiere DNI 8 dígitos</span>
+                                    </div>
+                                    <button type="button" class="btn btn-xs btn-primary" onclick="stampFingerprintSlot('ing-recibido', 'Responsable de Almacén')">Estampar</button>
+                                </div>
+                            </div>
+
+                            <div class="gestor-box" style="background:#f0f9ff; border-color:#bae6fd;">
+                                <div class="field-label-row">
+                                    <label for="ing-ubicacion" style="color:#0369a1;">Zona / Código en Almacén</label>
+                                    <span class="hint-text">Control interno</span>
+                                </div>
+                                <input type="text" id="ing-ubicacion" placeholder="Ej. Nave A - Fila 3 - Módulo 12" style="background:#ffffff; border-color:#7dd3fc;">
+                                <div style="margin-top:10px; font-size:11.5px; color:#0369a1; line-height:1.4;">
+                                    <strong>💡 Tip:</strong> Si escribe un DNI y Nombre nuevo en Gestor o Almacén, se agregará automáticamente a su lista desplegable al guardar la recepción (o al pulsar <strong>+</strong>).
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel-card">
+                    <div class="panel-head">
+                        <h3 class="panel-head-title">B. Datos de Identificación de la Motocicleta</h3>
+                        <span style="font-size:12px; color:#cbd5e1;">Adjunte imagen de SUNARP (📷) o pegue captura con <strong>Ctrl+V</strong></span>
+                    </div>
+                    <div class="panel-body">
+                        <div class="grid-4">
+                            <div>
+                                <div class="field-label-row">
+                                    <label for="ing-moto-placa">Placa de Rodaje *</label>
+                                    <span id="status-ing-placa" class="hint-text">Nueva placa</span>
+                                </div>
+                                <div class="input-group">
+                                    <div class="input-wrap">
+                                        <input type="text" id="ing-moto-placa" data-label="Placa de Rodaje" class="mono-bold" required placeholder="Ej. 84486T"
+                                            oninput="clearInvalid(this); this.value = this.value.toUpperCase(); handlePlacaInput(this.value)">
+                                    </div>
+                                    <button type="button" class="icon-btn dark" title="Consultar Placa en caché" onclick="lookupPlacaManual()">🔍</button>
+                                    <a href="https://consultavehicular.sunarp.gob.pe/consulta-vehicular/inicio" target="_blank" rel="noopener noreferrer" class="icon-btn sky" title="Abrir Consulta Vehicular SUNARP">🌐</a>
+                                    <button type="button" class="icon-btn amber" title="Adjuntar imagen de SUNARP para extraer datos" onclick="triggerSunarpImageUpload()">📷</button>
+                                    <input type="file" id="sunarp-image-input" accept="image/*" class="hidden" onchange="handleSunarpImageSelected(event)">
+                                </div>
+                                <div id="sunarp-ocr-status" class="sunarp-ocr-bar">
+                                    <span>📷 Suba imagen SUNARP o pegue captura (Ctrl+V)</span>
+                                </div>
+                            </div>
+
+                            <div class="span-2">
+                                <div class="field-label-row">
+                                    <label for="ing-moto-chasis">Chasis / VIN *</label>
+                                    <span id="badge-auto-ing-moto" class="auto-chip hidden">✓ Datos SUNARP cargados</span>
+                                </div>
+                                <input type="text" id="ing-moto-chasis" data-label="Chasis / VIN" class="mono-bold" required placeholder="Ej. MD625AF95V1AH0642"
+                                    oninput="clearInvalid(this); this.value = this.value.toUpperCase()">
+                            </div>
+
+                            <div>
+                                <label for="ing-moto-km">Kilometraje (Km) *</label>
+                                <input type="number" id="ing-moto-km" data-label="Kilometraje (Km)" class="mono-bold" min="0" required placeholder="Ej. 14250" oninput="clearInvalid(this)">
+                            </div>
+
+                            <div>
+                                <label for="ing-moto-marca">Marca *</label>
+                                <input type="text" id="ing-moto-marca" data-label="Marca" required placeholder="Ej. TVS, Honda, Bajaj" oninput="clearInvalid(this)">
+                            </div>
+
+                            <div>
+                                <label for="ing-moto-modelo">Modelo *</label>
+                                <input type="text" id="ing-moto-modelo" data-label="Modelo" required placeholder="Ej. RAIDER 125 FI, XR 150L" oninput="clearInvalid(this)">
+                            </div>
+
+                            <div>
+                                <label for="ing-moto-color">Color *</label>
+                                <input type="text" id="ing-moto-color" data-label="Color" required placeholder="Ej. NEGRO / ROJO" oninput="clearInvalid(this)">
+                            </div>
+
+                            <div>
+                                <label for="ing-moto-combustible">Combustible / Llaves</label>
+                                <select id="ing-moto-combustible">
+                                    <option value="1/4 Tanque • 1 Llave">1/4 Tanque • 1 Llave</option>
+                                    <option value="1/2 Tanque • 1 Llave">1/2 Tanque • 1 Llave</option>
+                                    <option value="3/4 Tanque • 1 Llave">3/4 Tanque • 1 Llave</option>
+                                    <option value="Tanque Lleno • 1 Llave">Tanque Lleno • 1 Llave</option>
+                                    <option value="Reserva / Vacío • Sin Llave">Reserva / Vacío • Sin Llave</option>
+                                    <option value="1/2 Tanque • 2 Llaves">1/2 Tanque • 2 Llaves</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel-card">
+                    <div class="panel-head">
+                        <h3 class="panel-head-title">C. Condiciones Físicas de la Motocicleta y Observaciones</h3>
+                        <button type="button" class="btn btn-sm btn-outline" onclick="setAllPartsState('Buen Estado')">✓ Marcar todo en Buen Estado</button>
+                    </div>
+                    <div class="panel-body">
+                        <div id="checklist-container" class="checklist-grid"></div>
+                        <div class="add-part-row">
+                            <input type="text" id="custom-part-name" placeholder="Agregar otra parte (Ej. Parrilla, Protector, Casco)">
+                            <button type="button" class="btn btn-sm btn-outline" onclick="addCustomPart()">+ Añadir Parte</button>
+                        </div>
+                        <div style="margin-top:16px;">
+                            <label for="ing-observaciones" style="margin-bottom:6px;">Observaciones Generales (Rayones, golpes, accesorios faltantes, fugas, etc.)</label>
+                            <textarea id="ing-observaciones" rows="3" placeholder="Detalle cualquier golpe, abolladura, rayón o condición especial detectada al momento de recibir la motocicleta..."></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="action-bar">
+                    <button type="button" class="btn btn-outline" onclick="resetIngresoForm()">Limpiar Campos</button>
+                    <div class="action-group">
+                        <button type="submit" class="btn btn-primary">💾 Guardar en Historial</button>
+                        <button type="button" class="btn btn-amber" onclick="handleSaveIngreso(event, 'save_and_print')">🖨️ Guardar e Imprimir Acta de Ingreso (PDF)</button>
+                    </div>
+                </div>
+            </form>
+        </section>
+
+        <!-- VISTA 2: HISTORIAL -->
+        <section id="view-historial" class="hidden">
+            <div class="section-header-card">
+                <div>
+                    <span class="tag-badge">Control de Inventario • Trazabilidad</span>
+                    <h2 class="section-title">Historial de Motocicletas</h2>
+                    <p class="section-desc">Consulte unidades <strong>En Almacén</strong> o <strong>Entregadas</strong>, genere el Acta de Ingreso, Devolución o Traslado en PDF.</p>
+                </div>
+                <div class="action-group">
+                    <button type="button" class="btn btn-sm btn-emerald" onclick="syncFromGoogleSheets(true)">🔄 Actualizar de Sheets</button>
+                    <button type="button" class="btn btn-sm btn-outline" onclick="exportToCSV()">📊 Exportar CSV</button>
+                    <button type="button" class="btn btn-sm btn-outline" onclick="exportBackupJSON()">💾 Respaldo JSON</button>
+                    <label class="btn btn-sm btn-outline" style="cursor:pointer;">
+                        📂 Importar JSON
+                        <input type="file" accept=".json" style="display:none;" onchange="importBackupJSON(event)">
+                    </label>
+                </div>
+            </div>
+
+            <div class="toolbar-row">
+                <div class="filter-pills">
+                    <button type="button" id="filter-all" class="filter-pill active" onclick="setHistoryFilter('ALL')">Todos</button>
+                    <button type="button" id="filter-ALMACEN" class="filter-pill" onclick="setHistoryFilter('ALMACEN')">🔒 En Almacén</button>
+                    <button type="button" id="filter-ENTREGADO" class="filter-pill" onclick="setHistoryFilter('ENTREGADO')">✅ Entregados</button>
+                </div>
+                <div style="flex:1; max-width:380px; min-width:230px;">
+                    <input type="text" id="search-historial" placeholder="Buscar por DNI, Placa, Chasis, Nombre o Folio..." oninput="renderHistorial()">
+                </div>
+            </div>
+
+            <div id="historial-list" class="records-grid"></div>
+        </section>
+
+        <!-- VISTA 3: DEVOLUCIÓN -->
+        <section id="view-devolucion" class="hidden">
+            <div class="section-header-card">
+                <div>
+                    <span class="tag-badge emerald">Liberación y Restitución • Salida</span>
+                    <h2 class="section-title">Acta de Devolución / Entrega al Cliente</h2>
+                    <p class="section-desc">Documento independiente de restitución con selección rápida de personal y huella digital única de quien entrega y quien recoge.</p>
+                </div>
+                <div class="folio-box">
+                    <small>Folio de Devolución</small>
+                    <strong id="next-dev-folio-preview" style="color:#047857;">DEV-2026-001</strong>
+                </div>
+            </div>
+
+            <form id="form-devolucion" novalidate onsubmit="handleSaveDevolucion(event, 'save_only')">
+                <div class="panel-card">
+                    <div class="panel-head emerald">
+                        <h3 class="panel-head-title">1. Seleccionar Motocicleta en Almacén y Datos de Liberación</h3>
+                    </div>
+                    <div class="panel-body">
+                        <div class="grid-3">
+                            <div class="span-2">
+                                <label for="dev-select-record" style="margin-bottom:6px;">Motocicleta Registrada (En Almacén) *</label>
+                                <select id="dev-select-record" data-label="Motocicleta Registrada" required onchange="clearInvalid(this); onSelectDevolucionRecord(this.value)"></select>
+                            </div>
+                            <div>
+                                <label for="dev-fecha" style="margin-bottom:6px;">Fecha y Hora de Devolución *</label>
+                                <input type="datetime-local" id="dev-fecha" data-label="Fecha y Hora de Devolución" required oninput="clearInvalid(this)">
+                            </div>
+                        </div>
+
+                        <div id="dev-selected-summary" class="hidden" style="margin-top:16px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:12px; padding:14px;">
+                            <div class="grid-4" style="font-size:12.5px;">
+                                <div><span style="display:block; font-size:10.5px; color:#64748b; font-weight:700;">FOLIO INGRESO</span><strong id="dev-sum-folio">-</strong></div>
+                                <div><span style="display:block; font-size:10.5px; color:#64748b; font-weight:700;">TITULAR / DNI</span><strong id="dev-sum-cliente">-</strong></div>
+                                <div><span style="display:block; font-size:10.5px; color:#64748b; font-weight:700;">VEHÍCULO / PLACA</span><strong id="dev-sum-moto">-</strong></div>
+                                <div><span style="display:block; font-size:10.5px; color:#64748b; font-weight:700;">CHASIS / KM INGRESO</span><strong id="dev-sum-chasis">-</strong></div>
+                            </div>
+                        </div>
+
+                        <div class="grid-3" style="margin-top:16px;">
+                            <div>
+                                <label for="dev-motivo-liberacion" style="margin-bottom:6px;">Motivo de Devolución *</label>
+                                <select id="dev-motivo-liberacion">
+                                    <option value="Cancelación / Regularización de Deuda">Cancelación / Regularización de Deuda</option>
+                                    <option value="Carta de Liberación / No Adeudo">Carta de Liberación / No Adeudo</option>
+                                    <option value="Orden de Entrega de Empresa Recuperadora">Orden de Entrega de Empresa Recuperadora</option>
+                                    <option value="Refinanciamiento / Acuerdo de Pago">Refinanciamiento / Acuerdo de Pago</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="dev-documento-respaldo" style="margin-bottom:6px;">N° Carta de Liberación / Documento</label>
+                                <input type="text" id="dev-documento-respaldo" placeholder="Ej. CARTA-LIB-2026-084">
+                            </div>
+                            <div>
+                                <label for="dev-km-salida" style="margin-bottom:6px;">Kilometraje al Momento de Entregar *</label>
+                                <input type="number" id="dev-km-salida" data-label="Kilometraje al Momento de Entregar" class="mono-bold" min="0" required placeholder="Ej. 14252" oninput="clearInvalid(this)">
+                            </div>
+
+                            <div class="almacen-box" style="background:#ecfdf5; border-color:#a7f3d0;">
+                                <div class="field-label-row">
+                                    <label for="dev-recoge-dni" style="color:#065f46;">Quien Recoge (Titular / Apoderado) *</label>
+                                    <span id="status-dev-recoge-dni" class="hint-text"></span>
+                                </div>
+                                <div class="input-group" style="margin-bottom:8px;">
+                                    <input type="text" id="dev-recoge-dni" data-label="DNI de Quien Recoge" class="mono-bold" maxlength="15" required placeholder="DNI (8 dígitos)"
+                                        oninput="clearInvalid(this); handleDniInput(this.value, 'dev-recoge')">
+                                    <button type="button" class="icon-btn emerald" title="Consultar DNI" onclick="lookupDniManual('dev-recoge')">🔍</button>
+                                    <button type="button" class="icon-btn" title="Pegar desde portapapeles" onclick="pasteSmartDni('dev-recoge')">📋</button>
+                                </div>
+                                <input type="text" id="dev-recoge-nombre" data-label="Nombre Completo de Quien Recoge" required placeholder="Nombre completo de quien recoge" oninput="clearInvalid(this)">
+                                <div id="fp-panel-dev-recoge" class="fp-panel">
+                                    <div class="fp-mini-preview" onclick="verifyFingerprintFromSlot('dev-recoge')" title="Ver huella">
+                                        <span style="font-size:18px; color:#94a3b8;">🫆</span>
+                                    </div>
+                                    <div class="fp-meta"><strong>Sin huella estampada</strong><span>Requiere DNI 8 dígitos</span></div>
+                                    <button type="button" class="btn btn-xs btn-emerald" onclick="stampFingerprintSlot('dev-recoge', 'Cliente / Receptor')">Estampar</button>
+                                </div>
+                            </div>
+
+                            <div class="almacen-box">
+                                <div class="field-label-row">
+                                    <label for="dev-entrega-select">Entregado por (Almacén) *</label>
+                                    <span id="status-dev-entrega-dni" class="hint-text"></span>
+                                </div>
+                                <div class="input-group" style="margin-bottom:8px;">
+                                    <select id="dev-entrega-select" onchange="selectPersonFromDirectory('almacen', this.value, 'dev-entrega')">
+                                        <option value="">-- Seleccionar encargado guardado --</option>
+                                    </select>
+                                    <button type="button" class="icon-btn dark" title="Agregar encargado a la lista" onclick="manualAddPerson('almacen', 'dev-entrega')">+</button>
+                                </div>
+                                <div class="input-group" style="margin-bottom:8px;">
+                                    <input type="text" id="dev-entrega-dni" class="mono-bold" maxlength="8" inputmode="numeric" placeholder="DNI (8 dígitos) del encargado"
+                                        oninput="handleDniInput(this.value, 'dev-entrega')">
+                                    <button type="button" class="icon-btn dark" title="Consultar DNI" onclick="lookupDniManual('dev-entrega')">🔍</button>
+                                </div>
+                                <input type="text" id="dev-entrega-almacen" data-label="Entregado por (Responsable de Almacén)" required placeholder="Nombre del encargado que entrega" oninput="clearInvalid(this)">
+                                <div id="fp-panel-dev-entrega" class="fp-panel">
+                                    <div class="fp-mini-preview" onclick="verifyFingerprintFromSlot('dev-entrega')" title="Ver huella">
+                                        <span style="font-size:18px; color:#94a3b8;">🫆</span>
+                                    </div>
+                                    <div class="fp-meta"><strong>Sin huella estampada</strong><span>Requiere DNI 8 dígitos</span></div>
+                                    <button type="button" class="btn btn-xs btn-primary" onclick="stampFingerprintSlot('dev-entrega', 'Responsable de Almacén')">Estampar</button>
+                                </div>
+                            </div>
+
+                            <div style="display:flex; flex-direction:column; gap:12px;">
+                                <div>
+                                    <label for="dev-calidad-recoge" style="margin-bottom:6px;">Calidad en la que Recoge</label>
+                                    <select id="dev-calidad-recoge">
+                                        <option value="Titular del Crédito / Vehículo">Titular del Crédito / Vehículo</option>
+                                        <option value="Apoderado con Carta Poder Legalizada">Apoderado con Carta Poder Legalizada</option>
+                                        <option value="Representante Autorizado">Representante Autorizado</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="dev-estado-salida" style="margin-bottom:6px;">Conformidad Física de Entrega</label>
+                                    <select id="dev-estado-salida">
+                                        <option value="Conforme según inventario de ingreso">Conforme según inventario de ingreso</option>
+                                        <option value="Conforme con observaciones registradas">Conforme con observaciones registradas</option>
+                                        <option value="Revisado y entregado a satisfacción">Revisado y entregado a satisfacción</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="span-3">
+                                <label for="dev-observaciones" style="margin-bottom:6px;">Observaciones de Devolución</label>
+                                <textarea id="dev-observaciones" rows="2" placeholder="Observaciones adicionales al entregar la motocicleta al cliente..."></textarea>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="action-bar">
+                    <button type="button" class="btn btn-outline" onclick="switchTab('historial')">Ver Historial</button>
+                    <div class="action-group">
+                        <button type="submit" class="btn btn-emerald">✅ Registrar Devolución</button>
+                        <button type="button" class="btn btn-amber" onclick="handleSaveDevolucion(event, 'save_and_print')">🖨️ Registrar e Imprimir Acta de Devolución (PDF)</button>
+                    </div>
+                </div>
+            </form>
+        </section>
+
+        <!-- VISTA 4: CONFIGURACIÓN -->
+        <section id="view-config" class="hidden">
+            <div class="section-header-card">
+                <div>
+                    <span class="tag-badge">Parámetros del Sistema</span>
+                    <h2 class="section-title">Configuración de Empresa, Sheets v4 y Biometría</h2>
+                    <p class="section-desc">Configure los datos del membrete PDF, la URL del Web App de Google Sheets (v4), IA SUNARP y consultas.</p>
+                </div>
+            </div>
+
+            <form onsubmit="handleSaveConfig(event)">
+                <div class="panel-card">
+                    <div class="panel-head" style="background:linear-gradient(135deg, #065f46 0%, #0f172a 100%);">
+                        <h3 class="panel-head-title">☁️ Conexión en Tiempo Real con Google Sheets (v4)</h3>
+                        <span id="cfg-sheets-status-pill" style="font-size:11.5px; font-weight:700; color:#a7f3d0;">Activo</span>
+                    </div>
+                    <div class="panel-body">
+                        <div style="background:#ecfdf5; border:1px solid #a7f3d0; border-radius:10px; padding:12px; font-size:12.5px; color:#064e3b; margin-bottom:14px;">
+                            <strong>Sincronización v4:</strong> Envía y recibe <code>Unidades</code>, <code>Personas</code>, <code>Huellas</code> y <code>Eliminados</code>.
+                        </div>
+                        <div style="margin-bottom:12px;">
+                            <label for="cfg-sheets-url" style="margin-bottom:6px;">URL de Implementación Web App (Google Apps Script v4)</label>
+                            <input type="text" id="cfg-sheets-url" class="mono-bold">
+                        </div>
+                        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+                            <button type="button" class="btn btn-sm btn-emerald" onclick="syncFromGoogleSheets(true)">🔌 Sincronizar y Verificar</button>
+                        </div>
+                        <div id="sheets-diag-box" class="hidden" style="margin-top:12px; background:#fff1f2; border:1px solid #fecdd3; border-radius:10px; padding:11px 14px; font-size:12px; color:#9f1239; line-height:1.45;"></div>
+                    </div>
+                </div>
+
+                <div class="grid-2">
+                    <div class="panel-card">
+                        <div class="panel-head"><h3 class="panel-head-title">Membrete Oficial de la Empresa (PDF)</h3></div>
+                        <div class="panel-body">
+                            <div style="margin-bottom:12px;">
+                                <label for="cfg-empresa-nombre" style="margin-bottom:6px;">Razón Social / Nombre Comercial *</label>
+                                <input type="text" id="cfg-empresa-nombre" required>
+                            </div>
+                            <div class="grid-2" style="margin-bottom:12px;">
+                                <div>
+                                    <label for="cfg-empresa-ruc" style="margin-bottom:6px;">RUC</label>
+                                    <input type="text" id="cfg-empresa-ruc" class="mono-bold" maxlength="11">
+                                </div>
+                                <div>
+                                    <label for="cfg-empresa-telefono" style="margin-bottom:6px;">Teléfono</label>
+                                    <input type="text" id="cfg-empresa-telefono">
+                                </div>
+                            </div>
+                            <div>
+                                <label for="cfg-empresa-direccion" style="margin-bottom:6px;">Dirección de Almacén / Sede</label>
+                                <input type="text" id="cfg-empresa-direccion">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="panel-card">
+                        <div class="panel-head emerald"><h3 class="panel-head-title">Lectura IA de Imagen SUNARP y Consulta DNI</h3></div>
+                        <div class="panel-body">
+                            <div style="margin-bottom:12px;">
+                                <label for="cfg-gemini-key" style="margin-bottom:6px;">Gemini API Key (Opcional - Visión IA)</label>
+                                <input type="password" id="cfg-gemini-key" placeholder="AIzaSy... (Opcional)">
+                            </div>
+                            <div style="margin-bottom:12px;">
+                                <label for="cfg-api-token" style="margin-bottom:6px;">Token Bearer API RENIEC/SUNARP (Opcional)</label>
+                                <input type="password" id="cfg-api-token" placeholder="Pegue aquí su token API...">
+                            </div>
+                            <div class="grid-2" style="margin-bottom:12px;">
+                                <div>
+                                    <label for="cfg-api-dni-url" style="margin-bottom:6px;">Endpoint DNI ({dni})</label>
+                                    <input type="text" id="cfg-api-dni-url" class="mono-bold">
+                                </div>
+                                <div>
+                                    <label for="cfg-api-placa-url" style="margin-bottom:6px;">Endpoint Placa ({placa})</label>
+                                    <input type="text" id="cfg-api-placa-url" class="mono-bold">
+                                </div>
+                            </div>
+                            <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding-top:8px; border-top:1px solid #e2e8f0; font-size:12px;">
+                                <span id="cache-stats-label" style="font-weight:600; color:#475569;">Caché local activa</span>
+                                <button type="button" class="btn btn-sm btn-outline" onclick="loadDemoLookupData()">Cargar Datos de Prueba</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="display:flex; justify-content:flex-end;">
+                    <button type="submit" class="btn btn-primary">💾 Guardar Configuración</button>
+                </div>
+            </form>
+        </section>
+
+        <!-- VISTA 5: TRASLADOS -->
+        <section id="view-traslado" class="hidden">
+            <div class="section-header-card">
+                <div>
+                    <span class="tag-badge blue">Movimiento entre Sedes</span>
+                    <h2 class="section-title">Traslado de Motocicleta a otra Sede</h2>
+                    <p class="section-desc">Seleccione una unidad en almacén, indique origen y destino, confirme las huellas únicas y genere el Acta de Traslado en PDF.</p>
+                </div>
+                <div class="folio-box">
+                    <small>Próximo Folio de Traslado</small>
+                    <strong id="next-tra-folio" style="color:#1d4ed8;">TRA-2026-001</strong>
+                </div>
+            </div>
+
+            <form id="form-traslado" novalidate onsubmit="handleSaveTraslado(event, false)">
+                <div class="panel-card">
+                    <div class="panel-head blue"><h3 class="panel-head-title">Datos del Traslado y Firmas Biométricas</h3></div>
+                    <div class="panel-body">
+                        <div class="grid-3">
+                            <div class="span-2">
+                                <label for="tra-moto" style="margin-bottom:6px;">Motocicleta en Almacén *</label>
+                                <select id="tra-moto" data-label="Motocicleta" required onchange="clearInvalid(this); onSelectTrasladoMoto()"></select>
+                            </div>
+                            <div>
+                                <label for="tra-fecha" style="margin-bottom:6px;">Fecha y Hora de Traslado *</label>
+                                <input id="tra-fecha" data-label="Fecha y Hora de Traslado" type="datetime-local" required oninput="clearInvalid(this)">
+                            </div>
+                            <div>
+                                <label for="tra-origen" style="margin-bottom:6px;">Sede de Origen *</label>
+                                <input id="tra-origen" data-label="Sede de Origen" type="text" required oninput="clearInvalid(this)">
+                            </div>
+                            <div>
+                                <label for="tra-destino" style="margin-bottom:6px;">Sede de Destino *</label>
+                                <input id="tra-destino" data-label="Sede de Destino" type="text" list="tra-sedes" required oninput="clearInvalid(this)">
+                            </div>
+                            <div>
+                                <label for="tra-ubicacion" style="margin-bottom:6px;">Ubicación en Destino</label>
+                                <input id="tra-ubicacion" type="text" placeholder="Ej. Nave B - Fila 1">
+                            </div>
+                            <div class="span-2">
+                                <label for="tra-motivo" style="margin-bottom:6px;">Motivo del Traslado *</label>
+                                <input id="tra-motivo" data-label="Motivo del Traslado" type="text" required placeholder="Ej. Reubicación de inventario / Exhibición" oninput="clearInvalid(this)">
+                            </div>
+                            <div>
+                                <label for="tra-vehiculo" style="margin-bottom:6px;">Placa del Vehículo de Transporte</label>
+                                <input id="tra-vehiculo" type="text" class="mono-bold" placeholder="Ej. T4B-821" oninput="this.value=this.value.toUpperCase()">
+                            </div>
+
+                            <div class="almacen-box">
+                                <div class="field-label-row"><label for="tra-entrega-select">Autoriza / Entrega (Origen) *</label></div>
+                                <div class="input-group" style="margin-bottom:8px;">
+                                    <select id="tra-entrega-select" onchange="selectPersonFromDirectory('almacen', this.value, 'tra-entrega')">
+                                        <option value="">-- Seleccionar encargado --</option>
+                                    </select>
+                                    <button type="button" class="icon-btn dark" title="Agregar a la lista" onclick="manualAddPerson('almacen', 'tra-entrega')">+</button>
+                                </div>
+                                <div class="input-group" style="margin-bottom:8px;">
+                                    <input id="tra-entrega-dni" class="mono-bold" maxlength="8" inputmode="numeric" placeholder="DNI (8 dígitos)" oninput="handleDniInput(this.value, 'tra-entrega')">
+                                    <button type="button" class="icon-btn dark" onclick="lookupDniManual('tra-entrega')">🔍</button>
+                                </div>
+                                <input id="tra-entrega-nombre" data-label="Autoriza / Entrega" required placeholder="Nombre completo" oninput="clearInvalid(this)">
+                                <div id="fp-panel-tra-entrega" class="fp-panel">
+                                    <div class="fp-mini-preview" onclick="verifyFingerprintFromSlot('tra-entrega')"><span style="font-size:18px; color:#94a3b8;">🫆</span></div>
+                                    <div class="fp-meta"><strong>Sin huella estampada</strong><span>Requiere DNI 8 dígitos</span></div>
+                                    <button type="button" class="btn btn-xs btn-primary" onclick="stampFingerprintSlot('tra-entrega', 'Autoriza / Entrega')">Estampar</button>
+                                </div>
+                            </div>
+
+                            <div class="gestor-box">
+                                <div class="field-label-row"><label for="tra-chofer-select">Transportista (Traslada) *</label></div>
+                                <div class="input-group" style="margin-bottom:8px;">
+                                    <select id="tra-chofer-select" onchange="selectPersonFromDirectory('transportistas', this.value, 'tra-chofer')">
+                                        <option value="">-- Seleccionar transportista --</option>
+                                    </select>
+                                    <button type="button" class="icon-btn amber" title="Agregar a la lista" onclick="manualAddPerson('transportistas', 'tra-chofer')">+</button>
+                                </div>
+                                <div class="input-group" style="margin-bottom:8px;">
+                                    <input id="tra-chofer-dni" data-label="DNI Transportista" class="mono-bold" maxlength="8" inputmode="numeric" required placeholder="DNI (8 dígitos)" oninput="clearInvalid(this); handleDniInput(this.value, 'tra-chofer')">
+                                    <button type="button" class="icon-btn dark" onclick="lookupDniManual('tra-chofer')">🔍</button>
+                                </div>
+                                <input id="tra-chofer-nombre" data-label="Transportista" required placeholder="Nombre completo del transportista" oninput="clearInvalid(this)">
+                                <div id="fp-panel-tra-chofer" class="fp-panel">
+                                    <div class="fp-mini-preview" onclick="verifyFingerprintFromSlot('tra-chofer')"><span style="font-size:18px; color:#94a3b8;">🫆</span></div>
+                                    <div class="fp-meta"><strong>Sin huella estampada</strong><span>Requiere DNI 8 dígitos</span></div>
+                                    <button type="button" class="btn btn-xs btn-amber" onclick="stampFingerprintSlot('tra-chofer', 'Transportista')">Estampar</button>
+                                </div>
+                            </div>
+
+                            <div class="almacen-box" style="background:#eef2ff; border-color:#c7d2fe;">
+                                <div class="field-label-row"><label for="tra-recibe-select" style="color:#312e81;">Recibe en Destino</label></div>
+                                <div class="input-group" style="margin-bottom:8px;">
+                                    <select id="tra-recibe-select" onchange="selectPersonFromDirectory('almacen', this.value, 'tra-recibe')">
+                                        <option value="">-- Seleccionar encargado --</option>
+                                    </select>
+                                    <button type="button" class="icon-btn dark" title="Agregar a la lista" onclick="manualAddPerson('almacen', 'tra-recibe')">+</button>
+                                </div>
+                                <div class="input-group" style="margin-bottom:8px;">
+                                    <input id="tra-recibe-dni" class="mono-bold" maxlength="8" inputmode="numeric" placeholder="DNI (8 dígitos)" oninput="handleDniInput(this.value, 'tra-recibe')">
+                                    <button type="button" class="icon-btn dark" onclick="lookupDniManual('tra-recibe')">🔍</button>
+                                </div>
+                                <input id="tra-recibe-nombre" placeholder="Nombre completo (opcional)">
+                                <div id="fp-panel-tra-recibe" class="fp-panel">
+                                    <div class="fp-mini-preview" onclick="verifyFingerprintFromSlot('tra-recibe')"><span style="font-size:18px; color:#94a3b8;">🫆</span></div>
+                                    <div class="fp-meta"><strong>Sin huella estampada</strong><span>Requiere DNI 8 dígitos</span></div>
+                                    <button type="button" class="btn btn-xs btn-primary" onclick="stampFingerprintSlot('tra-recibe', 'Recibe en Destino')">Estampar</button>
+                                </div>
+                            </div>
+
+                            <div class="span-3">
+                                <label for="tra-obs" style="margin-bottom:6px;">Observaciones</label>
+                                <input id="tra-obs" type="text" placeholder="Detalles adicionales del traslado...">
+                            </div>
+                        </div>
+                        <datalist id="tra-sedes"></datalist>
+                        <div style="display:flex; flex-wrap:wrap; justify-content:flex-end; gap:10px; margin-top:16px;">
+                            <button type="submit" class="btn btn-primary">💾 Registrar Traslado</button>
+                            <button type="button" class="btn btn-amber" onclick="handleSaveTraslado(null, true)">🖨️ Registrar e Imprimir</button>
+                        </div>
+                    </div>
+                </div>
+            </form>
+
+            <div class="panel-card">
+                <div class="panel-head"><h3 class="panel-head-title">Historial de Traslados</h3></div>
+                <div class="panel-body" id="tra-historial" style="overflow-x:auto;"></div>
+            </div>
+        </section>
+    </main>
+
+    <!-- MODALES -->
+    <div id="fingerprint-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+        <div class="modal-shell" style="max-width:440px; background:#ffffff;">
+            <div class="modal-toolbar" style="background:linear-gradient(135deg, #1e3a8a 0%, #0f172a 100%);">
+                <strong style="font-size:14px;">🔐 Verificación Biométrica de Huella</strong>
+                <button type="button" class="btn btn-sm btn-outline" onclick="closeFingerprintModal()">✕ Cerrar</button>
+            </div>
+            <div style="padding:20px; text-align:center;">
+                <div style="width:150px; height:186px; margin:0 auto 14px; border:2px solid #1e3a8a; border-radius:14px; background:#f8fafc; padding:10px; display:flex; align-items:center; justify-content:center;">
+                    <img id="fp-modal-img" alt="Huella dactilar verificada" style="width:100%; height:100%; object-fit:contain;">
+                </div>
+                <div id="fp-modal-name" style="font-size:16px; font-weight:800; color:#0f172a;">-</div>
+                <div id="fp-modal-role" style="font-size:12px; font-weight:700; color:#1d4ed8; margin-bottom:12px;">-</div>
+                <div style="background:#f1f5f9; border:1px solid #cbd5e1; border-radius:10px; padding:12px; text-align:left; font-size:12px; line-height:1.55;">
+                    <div><strong>DNI Registrado:</strong> <span id="fp-modal-dni" class="mono-bold">-</span></div>
+                    <div><strong>Fecha / Hora:</strong> <span id="fp-modal-date">-</span></div>
+                    <div style="margin-top:4px;"><strong>Hash Único:</strong><br><span id="fp-modal-hash" style="font-family:'Courier New',monospace; font-size:10.5px; word-break:break-all; color:#065f46; font-weight:700;">-</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="edit-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+        <div class="modal-shell" style="max-width:860px; background:#ffffff;">
+            <div class="modal-toolbar">
+                <strong style="font-size:14px;">✏️ Editar Unidad Registrada</strong>
+                <button type="button" class="btn btn-sm btn-outline" onclick="closeEditModal()">✕ Cancelar</button>
+            </div>
+            <form id="form-edit-record" onsubmit="handleUpdateRecord(event)" style="padding:20px; overflow-y:auto;">
+                <input type="hidden" id="edit-id">
+                <div class="grid-3" style="margin-bottom:14px;">
+                    <div><label for="edit-cliente-dni" style="margin-bottom:5px;">DNI Cliente *</label><input type="text" id="edit-cliente-dni" class="mono-bold" required></div>
+                    <div class="span-2"><label for="edit-cliente-nombre" style="margin-bottom:5px;">Nombre Completo del Titular *</label><input type="text" id="edit-cliente-nombre" required></div>
+                    <div><label for="edit-cliente-telefono" style="margin-bottom:5px;">Teléfono</label><input type="text" id="edit-cliente-telefono"></div>
+                    <div><label for="edit-fecha-ingreso" style="margin-bottom:5px;">Fecha Ingreso *</label><input type="datetime-local" id="edit-fecha-ingreso" required></div>
+                    <div><label for="edit-motivo" style="margin-bottom:5px;">Motivo / Contrato</label><input type="text" id="edit-motivo"></div>
+                    <div><label for="edit-entregado-por" style="margin-bottom:5px;">Entregado por (Gestor) *</label><input type="text" id="edit-entregado-por" required></div>
+                    <div><label for="edit-recibido-por" style="margin-bottom:5px;">Recibido por (Almacén) *</label><input type="text" id="edit-recibido-por" required></div>
+                    <div><label for="edit-ubicacion" style="margin-bottom:5px;">Ubicación en Almacén</label><input type="text" id="edit-ubicacion"></div>
+                </div>
+                <div style="border-top:1px solid #e2e8f0; padding-top:14px; margin-bottom:14px;">
+                    <div class="grid-4">
+                        <div><label for="edit-moto-placa" style="margin-bottom:5px;">Placa *</label><input type="text" id="edit-moto-placa" class="mono-bold" required oninput="this.value=this.value.toUpperCase()"></div>
+                        <div class="span-2"><label for="edit-moto-chasis" style="margin-bottom:5px;">Chasis / VIN *</label><input type="text" id="edit-moto-chasis" class="mono-bold" required oninput="this.value=this.value.toUpperCase()"></div>
+                        <div><label for="edit-moto-km" style="margin-bottom:5px;">Kilometraje *</label><input type="number" id="edit-moto-km" class="mono-bold" min="0" required></div>
+                        <div><label for="edit-moto-marca" style="margin-bottom:5px;">Marca *</label><input type="text" id="edit-moto-marca" required></div>
+                        <div><label for="edit-moto-modelo" style="margin-bottom:5px;">Modelo *</label><input type="text" id="edit-moto-modelo" required></div>
+                        <div><label for="edit-moto-color" style="margin-bottom:5px;">Color *</label><input type="text" id="edit-moto-color" required></div>
+                        <div><label for="edit-moto-combustible" style="margin-bottom:5px;">Combustible / Llaves</label><input type="text" id="edit-moto-combustible"></div>
+                    </div>
+                </div>
+                <div style="border-top:1px solid #e2e8f0; padding-top:14px; margin-bottom:14px;">
+                    <label style="margin-bottom:8px;">Condiciones Físicas de Partes</label>
+                    <div id="edit-checklist-container" class="checklist-grid"></div>
+                </div>
+                <div style="margin-bottom:14px;">
+                    <label for="edit-observaciones" style="margin-bottom:5px;">Observaciones de Ingreso</label>
+                    <textarea id="edit-observaciones" rows="2"></textarea>
+                </div>
+                <div id="edit-devolucion-section" class="hidden" style="background:#ecfdf5; border:1px solid #a7f3d0; border-radius:12px; padding:12px; margin-bottom:14px;">
+                    <strong style="display:block; font-size:12px; color:#065f46; margin-bottom:8px;">Datos de Devolución / Entrega Registrada</strong>
+                    <div class="grid-3">
+                        <div><label for="edit-dev-recoge-dni" style="margin-bottom:4px;">DNI Quien Recogió</label><input type="text" id="edit-dev-recoge-dni" class="mono-bold"></div>
+                        <div><label for="edit-dev-recoge-nombre" style="margin-bottom:4px;">Nombre Quien Recogió</label><input type="text" id="edit-dev-recoge-nombre"></div>
+                        <div><label for="edit-dev-km-salida" style="margin-bottom:4px;">Km Salida</label><input type="number" id="edit-dev-km-salida" class="mono-bold"></div>
+                        <div><label for="edit-dev-doc" style="margin-bottom:4px;">Documento Respaldo</label><input type="text" id="edit-dev-doc"></div>
+                        <div class="span-2"><label for="edit-dev-obs" style="margin-bottom:4px;">Observaciones de Salida</label><input type="text" id="edit-dev-obs"></div>
+                    </div>
+                </div>
+                <div style="display:flex; justify-content:flex-end; gap:10px;">
+                    <button type="button" class="btn btn-outline" onclick="closeEditModal()">Cancelar</button>
+                    <button type="submit" class="btn btn-emerald">💾 Guardar Cambios y Sincronizar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="delete-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+        <div class="modal-shell" style="max-width:460px; background:#ffffff;">
+            <div class="modal-toolbar" style="background:#9f1239;">
+                <strong style="font-size:14px;">⚠️ Confirmar Eliminación</strong>
+                <button type="button" class="btn btn-sm btn-outline" onclick="closeDeleteModal()">✕</button>
+            </div>
+            <div style="padding:20px;">
+                <p id="delete-modal-desc" style="margin:0 0 16px; font-size:13.5px; color:#1e293b;"></p>
+                <div style="display:flex; justify-content:flex-end; gap:10px;">
+                    <button type="button" class="btn btn-outline" onclick="closeDeleteModal()">Cancelar</button>
+                    <button type="button" class="btn btn-danger-ghost" style="background:#e11d48; color:#ffffff;" onclick="confirmDeleteRecord()">🗑️ Sí, Eliminar Definitivamente</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="print-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+        <div class="modal-shell">
+            <div class="modal-toolbar">
+                <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                    <strong style="font-size:14px;">Vista Previa de Documento A4</strong>
+                    <button type="button" id="btn-mode-ingreso" class="btn btn-sm btn-amber" onclick="setPrintMode('INGRESO')">Acta Recepción</button>
+                    <button type="button" id="btn-mode-salida" class="btn btn-sm btn-outline" onclick="setPrintMode('SALIDA')">Acta Devolución</button>
+                    <button type="button" id="btn-mode-integral" class="btn btn-sm btn-outline" onclick="setPrintMode('INTEGRAL')">Ambas Actas</button>
+                    <button type="button" id="btn-mode-traslado" class="btn btn-sm btn-outline hidden" onclick="setPrintMode('TRASLADO')">Acta Traslado</button>
+                </div>
+                <div style="display:flex; gap:8px;">
+                    <button type="button" class="btn btn-sm btn-emerald" onclick="printActa()">🖨️ Imprimir / Guardar PDF</button>
+                    <button type="button" class="btn btn-sm btn-outline" onclick="closePrintModal()">✕ Cerrar</button>
+                </div>
+            </div>
+            <div class="modal-scroll-area"><div id="print-sheet-content" class="a4-sheet"></div></div>
+        </div>
+    </div>
+
+    <div id="print-area"></div>
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+    <script>
+        const RECORDS_KEY = "motocustodia_erp_records_v5";
+        const CONFIG_KEY = "motocustodia_erp_config_v5";
+        const CACHE_KEY = "motocustodia_erp_cache_v5";
+        const DIRECTORY_KEY = "motocustodia_erp_directory_v5";
+        const FINGERPRINTS_KEY = "motocustodia_erp_fingerprints_v5";
+        const OUTBOX_KEY = "motocustodia_erp_outbox_v5";
+        const DEFAULT_SHEETS_URL = "https://script.google.com/macros/s/AKfycbxyDGZgbrJI-H7hmfdBcgLE_wOjBVQK3qeN4nRTP-Vi6PGCbitd5tf1DQDONcdD9Xo/exec";
+
+        const DEFAULT_PARTS = [
+            "Motor y Transmisión", "Tablero / Velocímetro", "Faro Delantero y Direccionales",
+            "Faro Posterior y Stop", "Espejos Retrovisores (2)", "Tanque de Combustible",
+            "Asiento / Tapiz", "Carenado / Tapas Laterales", "Guardafango Delantero y Posterior",
+            "Llanta y Aro Delantero", "Llanta y Aro Posterior", "Sistema de Frenos",
+            "Tubo de Escape", "Batería y Sistema Eléctrico", "Llave de Contacto",
+            "Tarjeta de Propiedad / SOAT"
+        ];
+
+        const PART_STATES = [
+            { value: "Buen Estado", label: "Buen Estado", css: "state-bueno" },
+            { value: "Regular / Rayado", label: "Regular / Rayado", css: "state-regular" },
+            { value: "Mal Estado / Dañado", label: "Mal Estado / Dañado", css: "state-malo" },
+            { value: "Faltante", label: "Faltante", css: "state-faltante" }
+        ];
+
+        let records = [];
+        let currentChecklist = [];
+        let historyFilter = "ALL";
+        let currentPrintRecordId = null;
+        let currentPrintMode = "INGRESO";
+        let currentTrasladoIdx = null;
+        let pendingDeleteId = null;
+        let editChecklistState = [];
+        let isSyncingNow = false;
+        let lastSheetsSnapshotHash = "";
+        let outbox = [];
+        let syncChain = Promise.resolve();
+
+        let appConfig = {
+            empresaNombre: "BM3 IMPORT SRL",
+            empresaRuc: "20600467949",
+            empresaTelefono: "948 6047 54",
+            empresaDireccion: "Av. Tupac Amaru 1428-1432 int. 10 Trujillo",
+            sheetsUrl: DEFAULT_SHEETS_URL,
+            geminiApiKey: "",
+            apiToken: "",
+            apiDniUrl: "https://api.apis.net.pe/v2/reniec/dni?numero={dni}",
+            apiPlacaUrl: "https://api.apis.net.pe/v2/sunarp/placa?numero={placa}"
+        };
+
+        let lookupCache = { dnis: {}, placas: {} };
+        let staffDirectory = { gestores: [], almacen: [], transportistas: [] };
+        let fingerprintRegistry = {};
+        let slotFingerprints = {};
+
+        function getSheetsUrl() { return (appConfig.sheetsUrl || DEFAULT_SHEETS_URL).trim(); }
+
+        window.addEventListener("DOMContentLoaded", () => {
+            loadConfigAndCache();
+            loadDirectoryAndFingerprints();
+            loadRecords();
+            loadOutbox();
+            setNowDateTime("ing-fecha");
+            setNowDateTime("dev-fecha");
+            setNowDateTime("tra-fecha");
+            renderChecklistForm();
+            renderAllDirectorySelects();
+            updateKPIs();
+            updateFolioPreviews();
+            renderHistorial();
+            populateDevolucionSelector();
+            populateTrasladoView();
+            populateConfigForm();
+            syncFromGoogleSheets(false);
+        });
+
+        window.addEventListener("paste", (event) => {
+            const viewIngreso = document.getElementById("view-ingreso");
+            if (!viewIngreso || viewIngreso.classList.contains("hidden")) return;
+            const items = event.clipboardData?.items;
+            if (!items) return;
+            for (const item of items) {
+                if (item.type && item.type.startsWith("image/")) {
+                    const file = item.getAsFile();
+                    if (file) { event.preventDefault(); processSunarpImageFile(file); }
+                    break;
+                }
+            }
+        });
+
+        function loadConfigAndCache() {
+            try {
+                const savedCfg = JSON.parse(localStorage.getItem(CONFIG_KEY) || "null");
+                if (savedCfg) appConfig = { ...appConfig, ...savedCfg };
+            } catch (e) {}
+            if (!appConfig.sheetsUrl) appConfig.sheetsUrl = DEFAULT_SHEETS_URL;
+
+            try {
+                const savedCache = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
+                if (savedCache && (savedCache.dnis || savedCache.placas)) {
+                    lookupCache = { dnis: savedCache.dnis || {}, placas: savedCache.placas || {} };
+                } else { seedDefaultLookupCache(); }
+            } catch (e) { seedDefaultLookupCache(); }
+            updateCacheStatsLabel();
+        }
+
+        function loadDirectoryAndFingerprints() {
+            try {
+                const dir = JSON.parse(localStorage.getItem(DIRECTORY_KEY) || "null");
+                if (dir) {
+                    staffDirectory = {
+                        gestores: Array.isArray(dir.gestores) ? dir.gestores : [],
+                        almacen: Array.isArray(dir.almacen) ? dir.almacen : [],
+                        transportistas: Array.isArray(dir.transportistas) ? dir.transportistas : []
+                    };
+                }
+            } catch (e) {}
+            try {
+                const fps = JSON.parse(localStorage.getItem(FINGERPRINTS_KEY) || "null");
+                if (fps && typeof fps === "object") fingerprintRegistry = fps;
+            } catch (e) {}
+        }
+
+        function saveDirectory() {
+            try { localStorage.setItem(DIRECTORY_KEY, JSON.stringify(staffDirectory)); } catch (e) {}
+            renderAllDirectorySelects();
+        }
+
+        function saveFingerprints() {
+            try { localStorage.setItem(FINGERPRINTS_KEY, JSON.stringify(fingerprintRegistry)); } catch (e) {}
+        }
+
+        function addToDirectory(group, dni, nombre, syncNow = false) {
+            const cleanDni = String(dni || "").replace(/\D/g, "");
+            const cleanName = String(nombre || "").trim().toUpperCase();
+            if (!cleanName) return false;
+            if (!staffDirectory[group]) staffDirectory[group] = [];
+            const idx = staffDirectory[group].findIndex(p => (cleanDni && p.dni === cleanDni) || p.nombre === cleanName);
+            if (idx === -1) {
+                staffDirectory[group].push({ dni: cleanDni, nombre: cleanName, rol: group });
+                staffDirectory[group].sort((a, b) => a.nombre.localeCompare(b.nombre));
+                saveDirectory();
+                if (syncNow && cleanDni) queueOp({ action: "sync_personas", personas: [{ dni: cleanDni, nombre: cleanName, rol: group }] });
+                return true;
+            } else if (cleanDni && !staffDirectory[group][idx].dni) {
+                staffDirectory[group][idx].dni = cleanDni;
+                saveDirectory();
+                if (syncNow) queueOp({ action: "sync_personas", personas: [{ dni: cleanDni, nombre: cleanName, rol: group }] });
+            }
+            return false;
+        }
+
+        function buildPersonasPayload() {
+            const map = new Map();
+            ["gestores", "almacen", "transportistas"].forEach(group => {
+                (staffDirectory[group] || []).forEach(p => {
+                    if (p && p.dni && p.nombre) {
+                        map.set(String(p.dni).trim(), { dni: String(p.dni).trim(), nombre: String(p.nombre).trim().toUpperCase(), rol: group });
+                    }
+                });
+            });
+            return Array.from(map.values());
+        }
+
+        function renderAllDirectorySelects() {
+            const fill = (selectId, group, placeholder) => {
+                const sel = document.getElementById(selectId);
+                if (!sel) return;
+                const current = sel.value;
+                const list = staffDirectory[group] || [];
+                sel.innerHTML = `<option value="">${placeholder}</option>` +
+                    list.map(p => `<option value="${escapeHtml(p.dni || p.nombre)}">${escapeHtml(p.nombre)}${p.dni ? " — DNI " + escapeHtml(p.dni) : ""}</option>`).join("");
+                sel.value = current;
+            };
+            fill("ing-entregado-select", "gestores", "-- Seleccionar gestor guardado --");
+            fill("ing-recibido-select", "almacen", "-- Seleccionar encargado guardado --");
+            fill("dev-entrega-select", "almacen", "-- Seleccionar encargado guardado --");
+            fill("tra-entrega-select", "almacen", "-- Seleccionar encargado --");
+            fill("tra-chofer-select", "transportistas", "-- Seleccionar transportista --");
+            fill("tra-recibe-select", "almacen", "-- Seleccionar encargado --");
+        }
+
+        function selectPersonFromDirectory(group, key, prefix) {
+            if (!key) return;
+            const person = (staffDirectory[group] || []).find(p => (p.dni || p.nombre) === key);
+            if (!person) return;
+            const dniEl = document.getElementById(prefix + "-dni");
+            const nameEl = document.getElementById(prefix + "-nombre") || document.getElementById(prefix + "-almacen");
+            if (dniEl) { dniEl.value = person.dni || ""; clearInvalid(dniEl); }
+            if (nameEl) { nameEl.value = person.nombre || ""; clearInvalid(nameEl); highlightAutoField(nameEl); }
+        }
+
+        function manualAddPerson(group, prefix) {
+            const dniEl = document.getElementById(prefix + "-dni");
+            const nameEl = document.getElementById(prefix + "-nombre") || document.getElementById(prefix + "-almacen");
+            const dni = (dniEl ? dniEl.value : "").replace(/\D/g, "");
+            const nombre = (nameEl ? nameEl.value : "").trim().toUpperCase();
+            if (dni.length !== 8 || !nombre) {
+                showToast("Ingrese un DNI válido de 8 dígitos y el Nombre completo para agregar a la lista.", "error");
+                return;
+            }
+            const added = addToDirectory(group, dni, nombre, true);
+            syncFromGoogleSheets(false);
+            showToast(added ? `✓ ${nombre} agregado y sincronizado con Sheets.` : `${nombre} ya está registrado en la lista.`, added ? "success" : "info");
+        }
+
+        function bufToB64Url(buf) {
+            const bytes = new Uint8Array(buf);
+            let bin = "";
+            for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+            return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+        }
+
+        function b64UrlToBuf(b64url) {
+            const b64 = b64url.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((b64url.length + 3) % 4);
+            const bin = atob(b64);
+            const out = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+            return out.buffer;
+        }
+
+        async function computeUniqueHash(str) {
+            const input = "BM3-BIOMETRIC-V4|" + str;
+            if (window.crypto && window.crypto.subtle) {
+                const buf = await window.crypto.subtle.digest("SHA-256", new TextEncoder().encode(input));
+                return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("").toUpperCase();
+            }
+            throw new Error("Crypto no disponible en este navegador.");
+        }
+
+        function mulberry32(seed) {
+            return function () {
+                let t = seed += 0x6D2B79F5;
+                t = Math.imul(t ^ t >>> 15, t | 1);
+                t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+                return ((t ^ t >>> 14) >>> 0) / 4294967296;
+            };
+        }
+
+        function generateFingerprintDataURL(hashHex) {
+            const w = 180, h = 230;
+            const canvas = document.createElement("canvas");
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext("2d");
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(0, 0, w, h);
+
+            const seed = parseInt(hashHex.slice(0, 8), 16) || 12345678;
+            const rng = mulberry32(seed);
+            const cx = w / 2 + (rng() - 0.5) * 14;
+            const cy = h * 0.48 + (rng() - 0.5) * 18;
+            const ridgeCount = 14 + Math.floor(rng() * 4);
+            const twist = (rng() - 0.5) * 0.35;
+
+            ctx.save();
+            ctx.beginPath();
+            ctx.ellipse(w / 2, h / 2, w * 0.42, h * 0.45, 0, 0, Math.PI * 2);
+            ctx.clip();
+            ctx.strokeStyle = "#162d6b";
+            ctx.lineCap = "round";
+
+            for (let i = 1; i <= ridgeCount; i++) {
+                const rx = i * 5.2, ry = i * 7.1;
+                ctx.lineWidth = 1.7 + (rng() * 0.7);
+                ctx.globalAlpha = 0.78 + rng() * 0.2;
+                let drawing = false;
+                ctx.beginPath();
+                for (let a = 0; a <= Math.PI * 2 + 0.05; a += 0.08) {
+                    const wobble = Math.sin(a * 3 + i * 0.7 + seed * 0.001) * (1.2 + rng() * 0.8);
+                    const px = cx + (rx + wobble) * Math.cos(a) * Math.cos(twist) - (ry + wobble) * Math.sin(a) * Math.sin(twist);
+                    const py = cy + (rx + wobble) * Math.cos(a) * Math.sin(twist) + (ry + wobble) * Math.sin(a) * Math.cos(twist);
+                    if (Math.sin(a * 7 + i * 2.1 + seed) > 0.94) {
+                        if (drawing) { ctx.stroke(); ctx.beginPath(); drawing = false; }
+                        continue;
+                    }
+                    if (!drawing) { ctx.moveTo(px, py); drawing = true; }
+                    else { ctx.lineTo(px, py); }
+                }
+                if (drawing) ctx.stroke();
+            }
+            ctx.restore();
+            return canvas.toDataURL("image/png");
+        }
+
+        async function authenticateMobileBiometric(dni, nombre, existingRecord) {
+            if (!window.PublicKeyCredential || !navigator.credentials) {
+                throw new Error("Este navegador no soporta autenticación biométrica (WebAuthn). Abra la página en HTTPS o en su celular compatible.");
+            }
+            const available = await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+            if (!available) {
+                throw new Error("El dispositivo no tiene sensor biométrico/huella activo o no es accesible desde este contexto.");
+            }
+
+            const challenge = window.crypto.getRandomValues(new Uint8Array(32));
+            const rpId = window.location.hostname || undefined;
+
+            if (existingRecord && existingRecord.credentialIdB64) {
+                const assertion = await navigator.credentials.get({
+                    publicKey: {
+                        challenge,
+                        ...(rpId ? { rpId } : {}),
+                        allowCredentials: [{
+                            id: b64UrlToBuf(existingRecord.credentialIdB64),
+                            type: "public-key"
+                        }],
+                        userVerification: "required",
+                        timeout: 60000
+                    }
+                });
+                if (!assertion) throw new Error("No se confirmó la huella biométrica.");
+                const verifiedIdB64 = bufToB64Url(assertion.rawId);
+                if (verifiedIdB64 !== existingRecord.credentialIdB64) {
+                    throw new Error("La huella confirmada no coincide con la huella única registrada para este DNI.");
+                }
+                return existingRecord;
+            } else {
+                const userId = new TextEncoder().encode("DNI-" + dni);
+                const cred = await navigator.credentials.create({
+                    publicKey: {
+                        challenge,
+                        rp: { name: appConfig.empresaNombre || "BM3 MOTOS SRL", ...(rpId ? { id: rpId } : {}) },
+                        user: {
+                            id: userId,
+                            name: `${dni}@bm3motos.local`,
+                            displayName: `${nombre} (DNI ${dni})`
+                        },
+                        pubKeyCredParams: [{ alg: -7, type: "public-key" }, { alg: -257, type: "public-key" }],
+                        authenticatorSelection: {
+                            authenticatorAttachment: "platform",
+                            userVerification: "required",
+                            residentKey: "preferred"
+                        },
+                        timeout: 60000
+                    }
+                });
+                if (!cred) throw new Error("No se pudo registrar la huella biométrica.");
+                const credentialIdB64 = bufToB64Url(cred.rawId);
+                const hash = await computeUniqueHash(dni + "|" + credentialIdB64);
+                const image = generateFingerprintDataURL(hash);
+                return {
+                    dni,
+                    nombre,
+                    hash,
+                    credentialIdB64,
+                    image,
+                    createdAt: new Date().toISOString()
+                };
+            }
+        }
+
+        async function stampFingerprintSlot(prefix, rol) {
+            const dniEl = document.getElementById(prefix + "-dni");
+            const nameEl = document.getElementById(prefix + "-nombre") || document.getElementById(prefix + "-almacen");
+            const dni = (dniEl ? dniEl.value : "").replace(/\D/g, "");
+            const nombre = (nameEl ? nameEl.value : "").trim().toUpperCase();
+
+            if (dni.length !== 8 || !nombre) {
+                showToast("Ingrese primero el DNI (8 dígitos) y el Nombre completo.", "error");
+                return;
+            }
+
+            try {
+                showToast("Solicitando confirmación con la huella del celular...", "info");
+                const existing = fingerprintRegistry[dni] || null;
+                const fp = await authenticateMobileBiometric(dni, nombre, existing);
+
+                if (!existing) {
+                    fingerprintRegistry[dni] = fp;
+                    saveFingerprints();
+                    queueOp({
+                        action: "sync_huellas",
+                        huellas: {
+                            [dni]: {
+                                dni: fp.dni,
+                                nombre: fp.nombre,
+                                hash: fp.hash,
+                                credentialIdB64: fp.credentialIdB64,
+                                fecha: fp.createdAt,
+                                dataUrl: fp.image
+                            }
+                        }
+                    });
+                    syncFromGoogleSheets(false);
+                }
+
+                slotFingerprints[prefix] = {
+                    dni: fp.dni,
+                    nombre,
+                    rol,
+                    hash: fp.hash,
+                    credentialIdB64: fp.credentialIdB64 || "",
+                    image: fp.image,
+                    stampedAt: new Date().toISOString()
+                };
+                updateSlotFingerprintUI(prefix);
+                showToast(existing
+                    ? `✓ Huella confirmada para DNI ${dni} y estampada.`
+                    : `✓ Huella única registrada y estampada para ${nombre} (DNI ${dni}).`, "success");
+            } catch (err) {
+                showToast("Huella no estampada: " + (err && err.message ? err.message : "Autenticación cancelada o no compatible."), "error");
+            }
+        }
+
+        function updateSlotFingerprintUI(prefix) {
+            const panel = document.getElementById("fp-panel-" + prefix);
+            if (!panel) return;
+            const fp = slotFingerprints[prefix];
+            if (!fp) {
+                panel.classList.remove("signed");
+                panel.querySelector(".fp-mini-preview").innerHTML = `<span style="font-size:18px; color:#94a3b8;">🫆</span>`;
+                panel.querySelector(".fp-meta").innerHTML = `<strong>Sin huella estampada</strong><span>Requiere DNI 8 dígitos</span>`;
+                return;
+            }
+            panel.classList.add("signed");
+            panel.querySelector(".fp-mini-preview").innerHTML = `<img src="${fp.image}" alt="Huella">`;
+            panel.querySelector(".fp-meta").innerHTML = `<strong>${escapeHtml(fp.nombre)}</strong><span>${escapeHtml(fp.hash.slice(0, 12))}...</span>`;
+        }
+
+        function clearSlotFingerprint(prefix) {
+            delete slotFingerprints[prefix];
+            updateSlotFingerprintUI(prefix);
+        }
+
+        function verifyFingerprintFromSlot(prefix) {
+            const fp = slotFingerprints[prefix];
+            if (fp) openFingerprintModal(fp);
+        }
+
+        function openFingerprintModal(fp) {
+            if (!fp) return;
+            document.getElementById("fp-modal-img").src = fp.image;
+            document.getElementById("fp-modal-name").textContent = fp.nombre || "-";
+            document.getElementById("fp-modal-role").textContent = fp.rol || "Firmante verificado";
+            document.getElementById("fp-modal-dni").textContent = fp.dni || "-";
+            document.getElementById("fp-modal-date").textContent = formatDateTimeHuman(fp.stampedAt || fp.createdAt);
+            document.getElementById("fp-modal-hash").textContent = fp.hash || "-";
+            document.getElementById("fingerprint-modal").classList.remove("hidden");
+        }
+
+        function closeFingerprintModal() { document.getElementById("fingerprint-modal").classList.add("hidden"); }
+
+        function renderDocFingerprintBox(fp, fallbackLabel) {
+            if (fp && fp.image) {
+                const payload = escapeHtml(JSON.stringify({
+                    dni: fp.dni,
+                    nombre: fp.nombre,
+                    rol: fp.rol || fallbackLabel,
+                    hash: fp.hash,
+                    image: fp.image,
+                    stampedAt: fp.stampedAt || fp.createdAt
+                }));
+                return `<div class="huella-box has-print" title="Clic para verificar huella" onclick='openFingerprintModal(${payload})'>
+                    <img src="${fp.image}" alt="Huella dactilar"><span class="fp-tag">Verificada</span></div>`;
+            }
+            return `<div class="huella-box">Huella<br>Digital</div>`;
+        }
+
+        function seedDefaultLookupCache() {
+            lookupCache = {
+                dnis: {
+                    "47470048": { nombre: "JUAN CARLOS QUISPE MAMANI", source: "RENIEC / Caché" },
+                    "45892134": { nombre: "CARLOS ALBERTO MENDOZA RUIZ", source: "RENIEC / Caché" },
+                    "72145896": { nombre: "MARIA FERNANDA ROJAS VARGAS", source: "RENIEC / Caché" },
+                    "10458963": { nombre: "LUIS ENRIQUE SALAZAR TORRES", source: "RENIEC / Caché" }
+                },
+                placas: {
+                    "4589AB": { chasis: "9FB241234P0987654", marca: "HONDA", modelo: "XR 150L", color: "ROJO / BLANCO", source: "SUNARP / Caché" },
+                    "7845MB": { chasis: "MD2A36FZ8PCK45120", marca: "BAJAJ", modelo: "PULSAR NS 200", color: "NEGRO / GRIS", source: "SUNARP / Caché" },
+                    "9123CD": { chasis: "LBPKE1805N0045112", marca: "YAMAHA", modelo: "FZ-S FI V3", color: "AZUL MATE", source: "SUNARP / Caché" }
+                }
+            };
+            saveLookupCache();
+        }
+
+        function saveLookupCache() {
+            try { localStorage.setItem(CACHE_KEY, JSON.stringify(lookupCache)); } catch (e) {}
+            updateCacheStatsLabel();
+        }
+
+        function loadDemoLookupData() {
+            seedDefaultLookupCache();
+            showToast("Datos de prueba RENIEC y SUNARP cargados.", "success");
+        }
+
+        function loadRecords() {
+            try {
+                const saved = JSON.parse(localStorage.getItem(RECORDS_KEY) || "null");
+                records = Array.isArray(saved) ? saved : [];
+            } catch (e) { records = []; }
+        }
+
+        function persistRecordsLocal() {
+            try { localStorage.setItem(RECORDS_KEY, JSON.stringify(records)); } catch (e) {}
+            updateKPIs();
+            updateFolioPreviews();
+            renderHistorial();
+            populateDevolucionSelector();
+            populateTrasladoView();
+        }
+
+        function triggerSunarpImageUpload() {
+            const input = document.getElementById("sunarp-image-input");
+            if (input) { input.value = ""; input.click(); }
+        }
+
+        function handleSunarpImageSelected(event) {
+            const file = event.target?.files?.[0];
+            if (file) processSunarpImageFile(file);
+        }
+
+        function setSunarpOcrBar(state, message) {
+            const bar = document.getElementById("sunarp-ocr-status");
+            if (!bar) return;
+            bar.className = "sunarp-ocr-bar" + (state ? " " + state : "");
+            bar.innerHTML = `<span>${message}</span>`;
+        }
+
+        async function processSunarpImageFile(file) {
+            setSunarpOcrBar("loading", "⏳ Analizando imagen SUNARP con IA/OCR...");
+            try {
+                let extracted = null;
+                if (appConfig.geminiApiKey && appConfig.geminiApiKey.trim().length > 10) {
+                    extracted = await extractSunarpWithGemini(file, appConfig.geminiApiKey.trim());
+                }
+                if (!extracted || (!extracted.placa && !extracted.chasis && !extracted.marca)) {
+                    extracted = await extractSunarpWithLocalOCR(file);
+                }
+                if (!extracted || (!extracted.placa && !extracted.chasis && !extracted.marca && !extracted.modelo && !extracted.color)) {
+                    setSunarpOcrBar("", "⚠️ No se detectaron campos claros.");
+                    return;
+                }
+                applyExtractedSunarpData(extracted);
+            } catch (err) {
+                setSunarpOcrBar("", "❌ Error al procesar la imagen.");
+                showToast("Error al leer imagen: " + err.message, "error");
+            }
+        }
+
+        function fileToBase64(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => {
+                    const res = String(reader.result || "");
+                    resolve({ base64: res.split(",")[1] || "", mimeType: file.type || "image/png" });
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function extractSunarpWithGemini(file, apiKey) {
+            const { base64, mimeType } = await fileToBase64(file);
+            const prompt = `Analiza esta imagen de Consulta Vehicular SUNARP de Perú y extrae exactamente los datos del vehículo en JSON sin markdown: {"placa":"","chasis":"","marca":"","modelo":"","color":"","propietario":""}.`;
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+            const res = await fetch(url, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: mimeType, data: base64 } }] }],
+                    generationConfig: { temperature: 0, response_mime_type: "application/json" }
+                })
+            });
+            if (!res.ok) throw new Error("API Gemini error " + res.status);
+            const data = await res.json();
+            const parsed = JSON.parse(data?.candidates?.[0]?.content?.parts?.[0]?.text || "{}");
+            return {
+                placa: (parsed.placa || "").replace(/[^A-Z0-9]/gi, "").toUpperCase(),
+                chasis: (parsed.chasis || "").replace(/[^A-Z0-9]/gi, "").toUpperCase(),
+                marca: (parsed.marca || "").trim().toUpperCase(),
+                modelo: (parsed.modelo || "").trim().toUpperCase(),
+                color: (parsed.color || "").trim().toUpperCase(),
+                propietario: (parsed.propietario || "").trim().toUpperCase(),
+                engine: "IA Gemini"
+            };
+        }
+
+        async function extractSunarpWithLocalOCR(file) {
+            if (typeof Tesseract === "undefined") throw new Error("Librería OCR no cargada.");
+            const result = await Tesseract.recognize(file, "spa");
+            return parseSunarpOcrText(result?.data?.text || "");
+        }
+
+        function parseSunarpOcrText(text) {
+            const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+            const extractAfterLabel = (regexList) => {
+                for (let i = 0; i < lines.length; i++) {
+                    for (const rx of regexList) {
+                        const m = lines[i].match(rx);
+                        if (m) {
+                            let val = (m[1] || "").replace(/^[:.\-\s]+/, "").trim();
+                            if (!val && lines[i + 1]) val = lines[i + 1].trim();
+                            if (val) return val.toUpperCase();
+                        }
+                    }
+                }
+                return "";
+            };
+            let placa = extractAfterLabel([/N[°ºO]?\s*PLACA\s*[:\-]?\s*(.+)/i, /PLACA\s+VIGENTE\s*[:\-]?\s*(.+)/i]).replace(/[^A-Z0-9]/g, "");
+            if (!placa) {
+                const pMatch = text.toUpperCase().match(/\b([A-Z0-9]{2}\d{3}[A-Z0-9]|\d{4}[A-Z]{2}|[A-Z]{2}\d{4})\b/);
+                if (pMatch) placa = pMatch[1];
+            }
+            let chasis = extractAfterLabel([/N[°ºO]?\s*VIN\s*[:\-]?\s*(.+)/i, /N[°ºO]?\s*SERIE\s*[:\-]?\s*(.+)/i, /CHASIS\s*[:\-]?\s*(.+)/i]).replace(/[^A-Z0-9]/g, "");
+            if (!chasis || chasis.length < 10) {
+                const vinMatch = text.toUpperCase().match(/\b[A-HJ-NPR-Z0-9]{17}\b/);
+                if (vinMatch) chasis = vinMatch[0];
+            }
+            const color = extractAfterLabel([/^COLOR\s*[:\-]?\s*(.+)/i, /\bCOLOR\s*[:\-]\s*(.+)/i]);
+            const marca = extractAfterLabel([/^MARCA\s*[:\-]?\s*(.+)/i, /\bMARCA\s*[:\-]\s*(.+)/i]);
+            const modelo = extractAfterLabel([/^MODELO\s*[:\-]?\s*(.+)/i, /\bMODELO\s*[:\-]\s*(.+)/i]);
+            return { placa, chasis, marca, modelo, color, propietario: "", engine: "OCR SUNARP" };
+        }
+
+        function applyExtractedSunarpData(data) {
+            let filled = 0;
+            const setField = (id, val) => {
+                if (!val) return;
+                const el = document.getElementById(id);
+                if (el) { el.value = val; clearInvalid(el); highlightAutoField(el); filled++; }
+            };
+            setField("ing-moto-placa", data.placa);
+            setField("ing-moto-chasis", data.chasis);
+            setField("ing-moto-marca", data.marca);
+            setField("ing-moto-modelo", data.modelo);
+            setField("ing-moto-color", data.color);
+            if (data.placa && data.placa.length >= 5) {
+                lookupCache.placas[data.placa] = { chasis: data.chasis || "", marca: data.marca || "", modelo: data.modelo || "", color: data.color || "", source: data.engine };
+                saveLookupCache();
+            }
+            setSunarpOcrBar("done", `✓ ${filled} campos rellenados desde imagen SUNARP (${data.engine})`);
+        }
+
+        function clearInvalid(el) { if (el) el.classList.remove("invalid-field"); }
+
+        function validateFormWithFeedback(form) {
+            if (!form) return true;
+            const requiredFields = Array.from(form.querySelectorAll("[required]"));
+            let firstInvalid = null;
+            const missing = [];
+            requiredFields.forEach(field => {
+                const val = (field.value || "").trim();
+                const badNum = field.type === "number" && val !== "" && Number(val) < Number(field.min || 0);
+                if (!val || badNum) {
+                    field.classList.add("invalid-field");
+                    if (!firstInvalid) firstInvalid = field;
+                    missing.push(field.getAttribute("data-label") || field.id);
+                } else { field.classList.remove("invalid-field"); }
+            });
+            if (firstInvalid) {
+                firstInvalid.scrollIntoView({ behavior: "smooth", block: "center" });
+                firstInvalid.focus({ preventScroll: true });
+                showToast(`Complete los campos obligatorios (*): ${missing.slice(0, 3).join(", ")}`, "error");
+                return false;
+            }
+            return true;
+        }
+
+        function switchTab(tabName) {
+            ["ingreso", "historial", "devolucion", "config", "traslado"].forEach(v => {
+                document.getElementById("view-" + v)?.classList.toggle("hidden", v !== tabName);
+                document.getElementById("tab-btn-" + v)?.classList.toggle("active", v === tabName);
+            });
+            if (tabName === "historial") renderHistorial();
+            else if (tabName === "devolucion") { populateDevolucionSelector(); setNowDateTime("dev-fecha"); }
+            else if (tabName === "config") populateConfigForm();
+            else if (tabName === "traslado") {
+                if (!document.getElementById("tra-fecha").value) setNowDateTime("tra-fecha");
+                populateTrasladoView();
+            }
+        }
+
+        function setNowDateTime(inputId) {
+            const el = document.getElementById(inputId);
+            if (!el) return;
+            const now = new Date();
+            now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+            el.value = now.toISOString().slice(0, 16);
+        }
+
+        function formatDateTimeHuman(isoStr) {
+            if (!isoStr) return "-";
+            try {
+                const d = new Date(isoStr);
+                if (isNaN(d.getTime())) return isoStr;
+                return d.toLocaleString("es-PE", { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
+            } catch (e) { return isoStr; }
+        }
+
+        function escapeHtml(str) {
+            return String(str ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+        }
+
+        function showToast(message, type = "info") {
+            const container = document.getElementById("toast-container");
+            if (!container) return;
+            const toast = document.createElement("div");
+            toast.className = "toast-msg " + type;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = "0";
+                toast.style.transition = "opacity 0.25s ease";
+                setTimeout(() => toast.remove(), 260);
+            }, 3800);
+        }
+
+        function updateKPIs() {
+            document.getElementById("kpi-almacen").textContent = records.filter(r => r.estado === "ALMACEN").length;
+            document.getElementById("kpi-entregadas").textContent = records.filter(r => r.estado === "ENTREGADO").length;
+            document.getElementById("kpi-total").textContent = records.length;
+        }
+
+        function generateNextFolio(prefix) {
+            const year = new Date().getFullYear();
+            let maxNum = 0;
+            records.forEach(r => {
+                if (prefix === "TRA") {
+                    (r.traslados || []).forEach(t => {
+                        if (t.folio && t.folio.startsWith(`TRA-${year}-`)) {
+                            const num = parseInt(t.folio.split("-").pop(), 10);
+                            if (!isNaN(num) && num > maxNum) maxNum = num;
+                        }
+                    });
+                } else {
+                    const code = prefix === "REC" ? r.folioIngreso : (r.devolucion && r.devolucion.folioDevolucion);
+                    if (code && code.startsWith(`${prefix}-${year}-`)) {
+                        const num = parseInt(code.split("-").pop(), 10);
+                        if (!isNaN(num) && num > maxNum) maxNum = num;
+                    }
+                }
+            });
+            return `${prefix}-${year}-${String(maxNum + 1).padStart(3, "0")}`;
+        }
+
+        function updateFolioPreviews() {
+            document.getElementById("next-folio-preview").textContent = generateNextFolio("REC");
+            document.getElementById("next-dev-folio-preview").textContent = generateNextFolio("DEV");
+            document.getElementById("next-tra-folio").textContent = generateNextFolio("TRA");
+        }
+
+        function getSedeActual(r) {
+            const list = (r && r.traslados) || [];
+            return list.length ? list[list.length - 1].sedeDestino : (r.ubicacionAlmacen || "ALMACÉN PRINCIPAL");
+        }
+
+        function setSheetsBadgeState(state, text) {
+            const badge = document.getElementById("header-sync-badge");
+            if (badge) badge.className = "sync-badge " + (state || "");
+            document.getElementById("header-sync-text").textContent = text;
+            const pill = document.getElementById("cfg-sheets-status-pill");
+            if (pill) pill.textContent = text;
+        }
+
+        function showSheetsDiagnostic(msg) {
+            const box = document.getElementById("sheets-diag-box");
+            if (!box) return;
+            if (!msg) { box.classList.add("hidden"); box.innerHTML = ""; return; }
+            box.classList.remove("hidden");
+            box.innerHTML = msg;
+        }
+
+        function jsonpRequest(url, timeoutMs = 12000) {
+            return new Promise((resolve, reject) => {
+                const cbName = "gs_cb_" + Date.now() + "_" + Math.floor(Math.random() * 100000);
+                const script = document.createElement("script");
+                const sep = url.includes("?") ? "&" : "?";
+                let done = false;
+                const cleanup = () => {
+                    if (script.parentNode) script.parentNode.removeChild(script);
+                    try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
+                };
+                const timer = setTimeout(() => {
+                    if (done) return; done = true; cleanup();
+                    reject(new Error("Tiempo de espera agotado al conectar con Google Sheets."));
+                }, timeoutMs);
+                window[cbName] = (data) => {
+                    if (done) return; done = true; clearTimeout(timer); cleanup(); resolve(data);
+                };
+                script.onerror = () => {
+                    if (done) return; done = true; clearTimeout(timer); cleanup();
+                    reject(new Error("Google Apps Script no respondió."));
+                };
+                script.src = `${url}${sep}callback=${cbName}&_t=${Date.now()}`;
+                document.body.appendChild(script);
+            });
+        }
+
+        function loadOutbox() {
+            try { outbox = JSON.parse(localStorage.getItem(OUTBOX_KEY) || "[]"); } catch (e) { outbox = []; }
+        }
+
+        function saveOutbox() {
+            try { localStorage.setItem(OUTBOX_KEY, JSON.stringify(outbox)); } catch (e) {}
+        }
+
+        function opKey(op) {
+            if (op.action === "delete") return "del:" + op.id;
+            if (op.action === "upsert" && op.record) return "rec:" + op.record.id;
+            return op.action + ":" + JSON.stringify(op).length + ":" + Date.now();
+        }
+
+        function queueOp(op) {
+            const copy = JSON.parse(JSON.stringify(op));
+            const personas = buildPersonasPayload();
+            if (personas.length && !copy.personas) copy.personas = personas;
+            if (op.action === "delete" || op.action === "upsert") {
+                const k = opKey(copy);
+                outbox = outbox.filter(o => opKey(o) !== k);
+            }
+            outbox.push(copy);
+            saveOutbox();
+        }
+
+        async function fetchSheets() {
+            const baseUrl = getSheetsUrl();
+            let data = null;
+            try {
+                const res = await fetch(`${baseUrl}?action=get_all&_t=${Date.now()}`, { redirect: "follow" });
+                if (res.ok) data = await res.json();
+            } catch (e) {}
+            if (!data) data = await jsonpRequest(`${baseUrl}?action=get_all`);
+            if (!data || data.ok === false || !Array.isArray(data.records)) {
+                throw new Error((data && data.error) || "Respuesta inválida del servidor Apps Script.");
+            }
+            return data;
+        }
+
+        async function sendOp(op) {
+            const baseUrl = getSheetsUrl();
+            const options = {
+                method: "POST",
+                headers: { "Content-Type": "text/plain;charset=utf-8" },
+                body: JSON.stringify(op)
+            };
+            let data = null;
+            try {
+                const res = await fetch(baseUrl, options);
+                if (res.ok) data = await res.json();
+            } catch (e) {}
+            if (data) {
+                if (data.ok === false) throw new Error(data.error || "Sheets rechazó el registro.");
+                return;
+            }
+            await fetch(baseUrl, { ...options, mode: "no-cors" });
+        }
+
+        function mergeRemoteDirectoryAndFingerprints(data) {
+            if (Array.isArray(data.personas) && data.personas.length) {
+                data.personas.forEach(p => {
+                    if (!p || !p.nombre) return;
+                    const group = ["gestores", "almacen", "transportistas"].includes((p.rol || "").toLowerCase())
+                        ? p.rol.toLowerCase()
+                        : "almacen";
+                    addToDirectory(group, p.dni, p.nombre, false);
+                });
+            }
+            if (data.huellas && typeof data.huellas === "object") {
+                let changedFp = false;
+                Object.keys(data.huellas).forEach(dni => {
+                    const h = data.huellas[dni];
+                    if (h && h.hash && !fingerprintRegistry[dni]) {
+                        fingerprintRegistry[dni] = {
+                            dni: String(dni),
+                            nombre: String(h.nombre || ""),
+                            hash: String(h.hash),
+                            credentialIdB64: String(h.credentialIdB64 || ""),
+                            image: String(h.dataUrl || generateFingerprintDataURL(String(h.hash))),
+                            createdAt: String(h.fecha || new Date().toISOString())
+                        };
+                        changedFp = true;
+                    }
+                });
+                if (changedFp) saveFingerprints();
+            }
+        }
+
+        async function runSync(showNotification) {
+            setSheetsBadgeState("syncing", "Sincronizando Sheets...");
+            try {
+                while (outbox.length) {
+                    const op = outbox[0];
+                    await sendOp(op);
+                    outbox = outbox.filter(o => o !== op);
+                    saveOutbox();
+                }
+                const data = await fetchSheets();
+                mergeRemoteDirectoryAndFingerprints(data);
+
+                const deletedIds = new Set(Array.isArray(data.deleted) ? data.deleted.map(String) : []);
+                const merged = new Map(
+                    data.records
+                        .filter(r => r && r.id && !deletedIds.has(String(r.id)))
+                        .map(r => [r.id, r])
+                );
+
+                outbox.forEach(op => {
+                    if (op.action === "delete") merged.delete(op.id);
+                    else if (op.action === "upsert" && op.record) merged.set(op.record.id, op.record);
+                });
+
+                const list = Array.from(merged.values()).sort((a, b) =>
+                    new Date(b.fechaIngreso || 0).getTime() - new Date(a.fechaIngreso || 0).getTime());
+                const hash = JSON.stringify(list);
+                if (hash !== lastSheetsSnapshotHash) {
+                    lastSheetsSnapshotHash = hash;
+                    records = list;
+                    persistRecordsLocal();
+                }
+
+                setSheetsBadgeState("online", "Sheets v4 Sincronizado");
+                showSheetsDiagnostic("");
+                if (showNotification) showToast(`Sincronizado con Google Sheets (${records.length} unidades).`, "success");
+            } catch (err) {
+                setSheetsBadgeState("error", outbox.length ? `Pendientes: ${outbox.length}` : "Error Sheets");
+                showSheetsDiagnostic(`<strong>Detalle de conexión:</strong> ${escapeHtml(err.message)}`);
+                if (showNotification) showToast("No se pudo sincronizar con Google Sheets: " + err.message, "error");
+            }
+        }
+
+        function syncFromGoogleSheets(showNotification = false) {
+            if (!showNotification && isSyncingNow) return syncChain;
+            isSyncingNow = true;
+            const next = syncChain.then(() => runSync(showNotification)).finally(() => {
+                if (syncChain === next) isSyncingNow = false;
+            });
+            syncChain = next;
+            return next;
+        }
+
+        function postToGoogleSheets(payload) {
+            if (payload.action === "upsert") queueOp({ action: "upsert", record: payload.record });
+            else if (payload.action === "delete") queueOp({ action: "delete", id: payload.id });
+            else if (payload.action === "upload_local") queueOp({ action: "upload_local", records: payload.records });
+            isSyncingNow = false;
+            return syncFromGoogleSheets(false);
+        }
+
+        function highlightAutoField(el) {
+            if (!el) return;
+            el.classList.remove("invalid-field");
+            el.classList.add("field-highlight");
+            setTimeout(() => el.classList.remove("field-highlight"), 1800);
+        }
+
+        function handleDniInput(rawVal, targetPrefix) {
+            const clean = (rawVal || "").replace(/\D/g, "");
+            if (clean.length === 8) lookupDni(clean, targetPrefix, true);
+        }
+
+        function lookupDniManual(targetPrefix) {
+            const input = document.getElementById(targetPrefix + "-dni");
+            const clean = (input ? input.value : "").replace(/\D/g, "");
+            if (clean.length < 8) { showToast("Ingrese un DNI válido de 8 dígitos.", "error"); return; }
+            lookupDni(clean, targetPrefix, false);
+        }
+
+        async function lookupDni(dni, targetPrefix, silentNotFound = false) {
+            const statusEl = document.getElementById(`status-${targetPrefix}-dni`);
+            const nameInput = document.getElementById(`${targetPrefix}-nombre`) || document.getElementById(`${targetPrefix}-almacen`);
+            const badgeEl = document.getElementById(`badge-auto-${targetPrefix}`);
+            if (statusEl) { statusEl.textContent = "Consultando..."; statusEl.className = "hint-text warn"; }
+
+            const allDir = [...(staffDirectory.gestores || []), ...(staffDirectory.almacen || []), ...(staffDirectory.transportistas || [])];
+            const fromDir = allDir.find(p => p.dni === dni);
+            if (fromDir && nameInput) {
+                nameInput.value = fromDir.nombre;
+                highlightAutoField(nameInput);
+                if (badgeEl) badgeEl.classList.remove("hidden");
+                if (statusEl) { statusEl.textContent = "✓ Lista"; statusEl.className = "hint-text ok"; }
+                return;
+            }
+            if (lookupCache.dnis && lookupCache.dnis[dni]) {
+                if (nameInput) { nameInput.value = lookupCache.dnis[dni].nombre; highlightAutoField(nameInput); }
+                if (badgeEl) badgeEl.classList.remove("hidden");
+                if (statusEl) { statusEl.textContent = "✓ Verificado"; statusEl.className = "hint-text ok"; }
+                return;
+            }
+            if (statusEl) { statusEl.textContent = "Nuevo DNI"; statusEl.className = "hint-text"; }
+            if (!silentNotFound) showToast("DNI no encontrado. Escriba el nombre y se guardará automáticamente.", "info");
+        }
+
+        function handlePlacaInput(rawVal) {
+            const clean = (rawVal || "").replace(/[^A-Z0-9]/gi, "").toUpperCase();
+            if (clean.length === 6) lookupPlaca(clean, true);
+        }
+
+        function lookupPlacaManual() {
+            const clean = (document.getElementById("ing-moto-placa")?.value || "").replace(/[^A-Z0-9]/gi, "").toUpperCase();
+            if (clean.length < 5) { showToast("Ingrese una placa válida (Ej. 84486T).", "error"); return; }
+            lookupPlaca(clean, false);
+        }
+
+        async function lookupPlaca(cleanPlaca, silentNotFound = false) {
+            const statusEl = document.getElementById("status-ing-placa");
+            const badgeEl = document.getElementById("badge-auto-ing-moto");
+            const applyMotoData = (info, label) => {
+                ["chasis", "marca", "modelo", "color"].forEach(k => {
+                    const el = document.getElementById("ing-moto-" + k);
+                    if (info[k] && el) { el.value = info[k]; highlightAutoField(el); }
+                });
+                badgeEl?.classList.remove("hidden");
+                if (statusEl) { statusEl.textContent = label; statusEl.className = "hint-text ok"; }
+            };
+            const fromHist = records.find(r => (r.placa || "").replace(/[^A-Z0-9]/gi, "").toUpperCase() === cleanPlaca);
+            if (fromHist) { applyMotoData(fromHist, "✓ Historial"); return; }
+            if (lookupCache.placas && lookupCache.placas[cleanPlaca]) { applyMotoData(lookupCache.placas[cleanPlaca], "✓ Verificada"); return; }
+            if (statusEl) { statusEl.textContent = "Nueva placa"; statusEl.className = "hint-text"; }
+            if (!silentNotFound) showToast("Placa nueva. Consulte SUNARP (🌐) y adjunte la imagen (📷).", "info");
+        }
+
+        async function pasteSmartDni(targetPrefix) {
+            try {
+                const text = await navigator.clipboard.readText();
+                if (!text) return;
+                const dniMatch = text.match(/\b\d{8}\b/);
+                if (dniMatch) {
+                    const dniInput = document.getElementById(`${targetPrefix}-dni`);
+                    if (dniInput) { dniInput.value = dniMatch[0]; clearInvalid(dniInput); }
+                }
+                const lines = text.split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 4 && !/^\d+$/.test(l));
+                if (lines.length > 0) {
+                    const nameInput = document.getElementById(`${targetPrefix}-nombre`);
+                    if (nameInput) { nameInput.value = lines[0].toUpperCase(); highlightAutoField(nameInput); }
+                }
+                showToast("Datos extraídos del portapapeles.", "success");
+            } catch (e) { showToast("Permiso de portapapeles bloqueado. Pegue con Ctrl+V.", "info"); }
+        }
+
+        function renderChecklistForm() {
+            if (currentChecklist.length === 0) currentChecklist = DEFAULT_PARTS.map(name => ({ parte: name, estado: "Buen Estado" }));
+            const container = document.getElementById("checklist-container");
+            if (!container) return;
+            container.innerHTML = currentChecklist.map((item, idx) => {
+                const stObj = PART_STATES.find(s => s.value === item.estado) || PART_STATES[0];
+                const optionsHtml = PART_STATES.map(s => `<option value="${escapeHtml(s.value)}" ${s.value === item.estado ? "selected" : ""}>${escapeHtml(s.label)}</option>`).join("");
+                return `<div class="part-card ${stObj.css}" id="part-card-${idx}">
+                    <span class="part-name">${escapeHtml(item.parte)}</span>
+                    <select class="part-select" onchange="updatePartState(${idx}, this.value)">${optionsHtml}</select>
+                </div>`;
+            }).join("");
+        }
+
+        function updatePartState(idx, newState) {
+            if (!currentChecklist[idx]) return;
+            currentChecklist[idx].estado = newState;
+            const card = document.getElementById(`part-card-${idx}`);
+            const stObj = PART_STATES.find(s => s.value === newState) || PART_STATES[0];
+            if (card) card.className = `part-card ${stObj.css}`;
+        }
+
+        function setAllPartsState(stateValue) {
+            currentChecklist.forEach(item => { item.estado = stateValue; });
+            renderChecklistForm();
+            showToast(`Todas las partes marcadas como: ${stateValue}`, "success");
+        }
+
+        function addCustomPart() {
+            const input = document.getElementById("custom-part-name");
+            const val = (input ? input.value : "").trim();
+            if (!val) { showToast("Escriba el nombre de la pieza o accesorio.", "error"); return; }
+            currentChecklist.push({ parte: val, estado: "Buen Estado" });
+            input.value = "";
+            renderChecklistForm();
+        }
+
+        function handleSaveIngreso(event, mode = "save_only") {
+            if (event) event.preventDefault();
+            if (!validateFormWithFeedback(document.getElementById("form-ingreso"))) return;
+
+            const clienteDni = document.getElementById("ing-cliente-dni").value.trim();
+            const clienteNombre = document.getElementById("ing-cliente-nombre").value.trim().toUpperCase();
+            const entregadoPorDni = document.getElementById("ing-entregado-dni").value.trim();
+            const entregadoPor = document.getElementById("ing-entregado-nombre").value.trim().toUpperCase();
+            const recibidoPorDni = document.getElementById("ing-recibido-dni").value.trim();
+            const recibidoPor = document.getElementById("ing-recibido-nombre").value.trim().toUpperCase();
+            const placa = document.getElementById("ing-moto-placa").value.trim().toUpperCase();
+            const chasis = document.getElementById("ing-moto-chasis").value.trim().toUpperCase();
+            const marca = document.getElementById("ing-moto-marca").value.trim().toUpperCase();
+            const modelo = document.getElementById("ing-moto-modelo").value.trim().toUpperCase();
+            const color = document.getElementById("ing-moto-color").value.trim().toUpperCase();
+
+            if (entregadoPor) addToDirectory("gestores", entregadoPorDni, entregadoPor, false);
+            if (recibidoPor) addToDirectory("almacen", recibidoPorDni, recibidoPor, false);
+
+            const newRecord = {
+                id: "MOTO-" + Date.now(),
+                folioIngreso: generateNextFolio("REC"),
+                estado: "ALMACEN",
+                fechaIngreso: document.getElementById("ing-fecha").value,
+                motivo: document.getElementById("ing-motivo").value.trim(),
+                clienteDni, clienteNombre,
+                clienteTelefono: document.getElementById("ing-cliente-telefono").value.trim(),
+                entregadoPorDni, entregadoPor,
+                recibidoPorDni, recibidoPor,
+                ubicacionAlmacen: document.getElementById("ing-ubicacion").value.trim().toUpperCase(),
+                placa, chasis, marca, modelo, color,
+                kilometraje: document.getElementById("ing-moto-km").value.trim(),
+                combustibleLlaves: document.getElementById("ing-moto-combustible").value,
+                checklist: JSON.parse(JSON.stringify(currentChecklist)),
+                observaciones: document.getElementById("ing-observaciones").value.trim(),
+                huellasIngreso: {
+                    entregado: slotFingerprints["ing-entregado"] || null,
+                    recibido: slotFingerprints["ing-recibido"] || null
+                },
+                devolucion: null,
+                traslados: [],
+                updatedAt: new Date().toISOString()
+            };
+
+            records.unshift(newRecord);
+            persistRecordsLocal();
+            postToGoogleSheets({ action: "upsert", record: newRecord });
+            showToast(`✅ Unidad ${placa} guardada y sincronizada (${newRecord.folioIngreso}).`, "success");
+
+            if (mode === "save_and_print") openPrintPreview(newRecord.id, "INGRESO");
+            resetIngresoForm(true);
+        }
+
+        function resetIngresoForm(silent = false) {
+            const form = document.getElementById("form-ingreso");
+            if (form) { form.reset(); form.querySelectorAll(".invalid-field").forEach(el => el.classList.remove("invalid-field")); }
+            setNowDateTime("ing-fecha");
+            document.getElementById("ing-motivo").value = "Recuperación por deuda / mora";
+            currentChecklist = DEFAULT_PARTS.map(name => ({ parte: name, estado: "Buen Estado" }));
+            renderChecklistForm();
+            clearSlotFingerprint("ing-entregado");
+            clearSlotFingerprint("ing-recibido");
+            document.getElementById("badge-auto-ing-cliente")?.classList.add("hidden");
+            document.getElementById("badge-auto-ing-moto")?.classList.add("hidden");
+            setSunarpOcrBar("", "📷 Suba imagen SUNARP o pegue captura (Ctrl+V)");
+            if (!silent) showToast("Formulario limpiado.", "info");
+        }
+
+        function setHistoryFilter(filter) {
+            historyFilter = filter;
+            ["all", "ALMACEN", "ENTREGADO"].forEach(key => {
+                document.getElementById("filter-" + key)?.classList.toggle("active", key === filter);
+            });
+            renderHistorial();
+        }
+
+        function renderHistorial() {
+            const listEl = document.getElementById("historial-list");
+            if (!listEl) return;
+            const query = (document.getElementById("search-historial")?.value || "").trim().toLowerCase();
+
+            const filtered = records.filter(r => {
+                if (historyFilter !== "ALL" && r.estado !== historyFilter) return false;
+                if (!query) return true;
+                return [
+                    r.folioIngreso, r.clienteDni, r.clienteNombre, r.placa, r.chasis,
+                    r.marca, r.modelo, r.devolucion?.folioDevolucion, r.devolucion?.recogeNombre
+                ].filter(Boolean).join(" ").toLowerCase().includes(query);
+            });
+
+            if (filtered.length === 0) {
+                listEl.innerHTML = `<div class="panel-card" style="grid-column:1/-1; padding:36px; text-align:center; color:#64748b;">
+                    <strong>No se encontraron motocicletas registradas con el filtro actual.</strong>
+                </div>`;
+                return;
+            }
+
+            listEl.innerHTML = filtered.map(r => {
+                const isEntregado = r.estado === "ENTREGADO";
+                const statusBadge = isEntregado
+                    ? `<span class="status-badge entregado">✅ ENTREGADO</span>`
+                    : `<span class="status-badge almacen">🔒 EN ALMACÉN</span>`;
+                const devBox = isEntregado && r.devolucion ? `
+                    <div class="devolucion-info-box">
+                        <strong>Restituida (${escapeHtml(r.devolucion.folioDevolucion)}):</strong>
+                        ${escapeHtml(formatDateTimeHuman(r.devolucion.fechaDevolucion))} • Retiró: <strong>${escapeHtml(r.devolucion.recogeNombre)}</strong> (DNI ${escapeHtml(r.devolucion.recogeDni)})
+                    </div>` : "";
+                const traList = r.traslados || [];
+                const traBox = traList.length ? `
+                    <div class="traslado-info-box">
+                        <strong>Sede actual:</strong> ${escapeHtml(getSedeActual(r))} (${escapeHtml(traList[traList.length - 1].folio)})
+                    </div>` : "";
+                const actionDevolverBtn = !isEntregado
+                    ? `<button type="button" class="btn btn-sm btn-emerald" onclick="startDevolucionFor('${r.id}')">📤 Entregar / Devolver</button>`
+                    : `<button type="button" class="btn btn-sm btn-emerald" onclick="openPrintPreview('${r.id}', 'SALIDA')">🖨️ Acta Devolución</button>`;
+                const actionTrasladarBtn = !isEntregado
+                    ? `<button type="button" class="btn btn-sm btn-outline" onclick="startTrasladoFor('${r.id}')">🚚 Trasladar</button>` : "";
+                const actionActaTraBtn = traList.length
+                    ? `<button type="button" class="btn btn-sm btn-outline" onclick="openTrasladoActa('${r.id}', null)">🖨️ Acta Traslado</button>` : "";
+
+                return `<article class="record-card ${isEntregado ? "status-entregado" : "status-almacen"}">
+                    <div>
+                        <div class="record-top" style="margin-bottom:10px;">
+                            <div>
+                                <span style="font-family:monospace; font-size:12px; font-weight:800; color:#475569;">${escapeHtml(r.folioIngreso)}</span>
+                                <h3 style="margin:2px 0 0; font-size:16px; font-weight:800;">${escapeHtml(r.marca)} ${escapeHtml(r.modelo)} — <span style="color:#d97706;">${escapeHtml(r.placa)}</span></h3>
+                            </div>
+                            ${statusBadge}
+                        </div>
+                        <div class="record-meta-grid">
+                            <div><span>Titular / Cliente</span><strong>${escapeHtml(r.clienteNombre)}</strong></div>
+                            <div><span>DNI / Teléfono</span><strong>${escapeHtml(r.clienteDni)} ${r.clienteTelefono ? "• " + escapeHtml(r.clienteTelefono) : ""}</strong></div>
+                            <div><span>Chasis / VIN</span><strong style="font-family:monospace;">${escapeHtml(r.chasis)}</strong></div>
+                            <div><span>Color / Km Ingreso</span><strong>${escapeHtml(r.color)} • ${escapeHtml(r.kilometraje)} km</strong></div>
+                            <div><span>Fecha Ingreso</span><strong>${escapeHtml(formatDateTimeHuman(r.fechaIngreso))}</strong></div>
+                            <div><span>Ubicación / Recibió</span><strong>${escapeHtml(getSedeActual(r))} • ${escapeHtml(r.recibidoPor)}</strong></div>
+                        </div>
+                    </div>
+                    ${devBox}
+                    ${traBox}
+                    <div class="record-actions">
+                        <button type="button" class="btn btn-sm btn-primary" onclick="openPrintPreview('${r.id}', 'INGRESO')">🖨️ Acta Ingreso</button>
+                        ${actionDevolverBtn}
+                        ${actionTrasladarBtn}
+                        ${actionActaTraBtn}
+                        <button type="button" class="btn btn-sm btn-outline" onclick="openEditModal('${r.id}')">✏️ Editar</button>
+                        <button type="button" class="btn btn-sm btn-danger-ghost" onclick="openDeleteModal('${r.id}')">🗑️ Eliminar</button>
+                    </div>
+                </article>`;
+            }).join("");
+        }
+
+        function openEditModal(id) {
+            const rec = records.find(r => r.id === id);
+            if (!rec) return;
+            document.getElementById("edit-id").value = rec.id;
+            document.getElementById("edit-cliente-dni").value = rec.clienteDni || "";
+            document.getElementById("edit-cliente-nombre").value = rec.clienteNombre || "";
+            document.getElementById("edit-cliente-telefono").value = rec.clienteTelefono || "";
+            document.getElementById("edit-fecha-ingreso").value = rec.fechaIngreso || "";
+            document.getElementById("edit-motivo").value = rec.motivo || "";
+            document.getElementById("edit-entregado-por").value = rec.entregadoPor || "";
+            document.getElementById("edit-recibido-por").value = rec.recibidoPor || "";
+            document.getElementById("edit-ubicacion").value = rec.ubicacionAlmacen || "";
+            document.getElementById("edit-moto-placa").value = rec.placa || "";
+            document.getElementById("edit-moto-chasis").value = rec.chasis || "";
+            document.getElementById("edit-moto-km").value = rec.kilometraje || "";
+            document.getElementById("edit-moto-marca").value = rec.marca || "";
+            document.getElementById("edit-moto-modelo").value = rec.modelo || "";
+            document.getElementById("edit-moto-color").value = rec.color || "";
+            document.getElementById("edit-moto-combustible").value = rec.combustibleLlaves || "";
+            document.getElementById("edit-observaciones").value = rec.observaciones || "";
+
+            editChecklistState = JSON.parse(JSON.stringify(rec.checklist || []));
+            document.getElementById("edit-checklist-container").innerHTML = editChecklistState.map((item, idx) => {
+                const opts = PART_STATES.map(s => `<option value="${escapeHtml(s.value)}" ${s.value === item.estado ? "selected" : ""}>${escapeHtml(s.label)}</option>`).join("");
+                return `<div class="part-card"><span class="part-name">${escapeHtml(item.parte)}</span><select class="part-select" onchange="editChecklistState[${idx}].estado = this.value">${opts}</select></div>`;
+            }).join("");
+
+            const devSec = document.getElementById("edit-devolucion-section");
+            if (rec.estado === "ENTREGADO" && rec.devolucion) {
+                devSec.classList.remove("hidden");
+                document.getElementById("edit-dev-recoge-dni").value = rec.devolucion.recogeDni || "";
+                document.getElementById("edit-dev-recoge-nombre").value = rec.devolucion.recogeNombre || "";
+                document.getElementById("edit-dev-km-salida").value = rec.devolucion.kmSalida || "";
+                document.getElementById("edit-dev-doc").value = rec.devolucion.documentoRespaldo || "";
+                document.getElementById("edit-dev-obs").value = rec.devolucion.observaciones || "";
+            } else devSec.classList.add("hidden");
+
+            document.getElementById("edit-modal").classList.remove("hidden");
+        }
+
+        function closeEditModal() { document.getElementById("edit-modal").classList.add("hidden"); }
+
+        function handleUpdateRecord(event) {
+            event.preventDefault();
+            const rec = records.find(r => r.id === document.getElementById("edit-id").value);
+            if (!rec) return;
+            rec.clienteDni = document.getElementById("edit-cliente-dni").value.trim();
+            rec.clienteNombre = document.getElementById("edit-cliente-nombre").value.trim().toUpperCase();
+            rec.clienteTelefono = document.getElementById("edit-cliente-telefono").value.trim();
+            rec.fechaIngreso = document.getElementById("edit-fecha-ingreso").value;
+            rec.motivo = document.getElementById("edit-motivo").value.trim();
+            rec.entregadoPor = document.getElementById("edit-entregado-por").value.trim().toUpperCase();
+            rec.recibidoPor = document.getElementById("edit-recibido-por").value.trim().toUpperCase();
+            rec.ubicacionAlmacen = document.getElementById("edit-ubicacion").value.trim().toUpperCase();
+            rec.placa = document.getElementById("edit-moto-placa").value.trim().toUpperCase();
+            rec.chasis = document.getElementById("edit-moto-chasis").value.trim().toUpperCase();
+            rec.kilometraje = document.getElementById("edit-moto-km").value.trim();
+            rec.marca = document.getElementById("edit-moto-marca").value.trim().toUpperCase();
+            rec.modelo = document.getElementById("edit-moto-modelo").value.trim().toUpperCase();
+            rec.color = document.getElementById("edit-moto-color").value.trim().toUpperCase();
+            rec.combustibleLlaves = document.getElementById("edit-moto-combustible").value.trim();
+            rec.checklist = editChecklistState;
+            rec.observaciones = document.getElementById("edit-observaciones").value.trim();
+            rec.updatedAt = new Date().toISOString();
+
+            if (rec.estado === "ENTREGADO" && rec.devolucion) {
+                rec.devolucion.recogeDni = document.getElementById("edit-dev-recoge-dni").value.trim();
+                rec.devolucion.recogeNombre = document.getElementById("edit-dev-recoge-nombre").value.trim().toUpperCase();
+                rec.devolucion.kmSalida = document.getElementById("edit-dev-km-salida").value.trim();
+                rec.devolucion.documentoRespaldo = document.getElementById("edit-dev-doc").value.trim();
+                rec.devolucion.observaciones = document.getElementById("edit-dev-obs").value.trim();
+            }
+            persistRecordsLocal();
+            postToGoogleSheets({ action: "upsert", record: rec });
+            closeEditModal();
+            showToast("Cambios guardados y sincronizados.", "success");
+        }
+
+        function openDeleteModal(id) {
+            const rec = records.find(r => r.id === id);
+            if (!rec) return;
+            pendingDeleteId = id;
+            document.getElementById("delete-modal-desc").innerHTML =
+                `¿Está seguro de eliminar el registro <strong>${escapeHtml(rec.folioIngreso)}</strong> de la motocicleta <strong>${escapeHtml(rec.marca)} ${escapeHtml(rec.modelo)} (${escapeHtml(rec.placa)})</strong>?`;
+            document.getElementById("delete-modal").classList.remove("hidden");
+        }
+
+        function closeDeleteModal() { pendingDeleteId = null; document.getElementById("delete-modal").classList.add("hidden"); }
+
+        function confirmDeleteRecord() {
+            if (!pendingDeleteId) return;
+            const idToDelete = pendingDeleteId;
+            records = records.filter(r => r.id !== idToDelete);
+            persistRecordsLocal();
+            postToGoogleSheets({ action: "delete", id: idToDelete });
+            closeDeleteModal();
+            showToast("Registro eliminado y sincronizado.", "success");
+        }
+
+        function startDevolucionFor(id) {
+            switchTab("devolucion");
+            const sel = document.getElementById("dev-select-record");
+            if (sel) { sel.value = id; onSelectDevolucionRecord(id); }
+        }
+
+        function populateDevolucionSelector() {
+            const sel = document.getElementById("dev-select-record");
+            if (!sel) return;
+            const inWarehouse = records.filter(r => r.estado === "ALMACEN");
+            if (inWarehouse.length === 0) {
+                sel.innerHTML = `<option value="">-- No hay motocicletas pendientes en almacén --</option>`;
+                document.getElementById("dev-selected-summary")?.classList.add("hidden");
+                return;
+            }
+            sel.innerHTML = `<option value="">-- Seleccione una motocicleta en almacén (${inWarehouse.length}) --</option>` +
+                inWarehouse.map(r => `<option value="${r.id}">${escapeHtml(r.folioIngreso)} | Placa: ${escapeHtml(r.placa)} | ${escapeHtml(r.marca)} ${escapeHtml(r.modelo)} — ${escapeHtml(r.clienteNombre)}</option>`).join("");
+        }
+
+        function onSelectDevolucionRecord(id) {
+            const sumBox = document.getElementById("dev-selected-summary");
+            const rec = records.find(r => r.id === id);
+            if (!rec) { sumBox?.classList.add("hidden"); return; }
+            sumBox?.classList.remove("hidden");
+            document.getElementById("dev-sum-folio").textContent = rec.folioIngreso;
+            document.getElementById("dev-sum-cliente").textContent = `${rec.clienteNombre} (${rec.clienteDni})`;
+            document.getElementById("dev-sum-moto").textContent = `${rec.marca} ${rec.modelo} • ${rec.placa}`;
+            document.getElementById("dev-sum-chasis").textContent = `${rec.chasis} • ${rec.kilometraje} km`;
+            document.getElementById("dev-km-salida").value = rec.kilometraje || "";
+            document.getElementById("dev-recoge-dni").value = rec.clienteDni || "";
+            document.getElementById("dev-recoge-nombre").value = rec.clienteNombre || "";
+            document.getElementById("dev-entrega-dni").value = rec.recibidoPorDni || "";
+            document.getElementById("dev-entrega-almacen").value = rec.recibidoPor || "";
+        }
+
+        function handleSaveDevolucion(event, mode = "save_only") {
+            if (event) event.preventDefault();
+            if (!validateFormWithFeedback(document.getElementById("form-devolucion"))) return;
+            const rec = records.find(r => r.id === document.getElementById("dev-select-record").value);
+            if (!rec) { showToast("Seleccione una motocicleta en almacén.", "error"); return; }
+
+            const recogeDni = document.getElementById("dev-recoge-dni").value.trim();
+            const recogeNombre = document.getElementById("dev-recoge-nombre").value.trim().toUpperCase();
+            const entregaDni = document.getElementById("dev-entrega-dni").value.trim();
+            const entregaAlmacen = document.getElementById("dev-entrega-almacen").value.trim().toUpperCase();
+
+            if (entregaAlmacen) addToDirectory("almacen", entregaDni, entregaAlmacen, false);
+
+            rec.estado = "ENTREGADO";
+            rec.devolucion = {
+                folioDevolucion: generateNextFolio("DEV"),
+                fechaDevolucion: document.getElementById("dev-fecha").value,
+                motivoLiberacion: document.getElementById("dev-motivo-liberacion").value,
+                documentoRespaldo: document.getElementById("dev-documento-respaldo").value.trim().toUpperCase(),
+                kmSalida: document.getElementById("dev-km-salida").value.trim(),
+                recogeDni, recogeNombre,
+                calidadRecoge: document.getElementById("dev-calidad-recoge").value,
+                entregaAlmacenDni: entregaDni,
+                entregaAlmacen,
+                estadoSalida: document.getElementById("dev-estado-salida").value,
+                observaciones: document.getElementById("dev-observaciones").value.trim(),
+                huellas: {
+                    entrega: slotFingerprints["dev-entrega"] || null,
+                    recoge: slotFingerprints["dev-recoge"] || null
+                }
+            };
+            rec.updatedAt = new Date().toISOString();
+
+            persistRecordsLocal();
+            postToGoogleSheets({ action: "upsert", record: rec });
+            showToast(`✅ Devolución registrada y sincronizada (${rec.devolucion.folioDevolucion}).`, "success");
+
+            if (mode === "save_and_print") openPrintPreview(rec.id, "SALIDA");
+            document.getElementById("form-devolucion").reset();
+            document.getElementById("dev-selected-summary").classList.add("hidden");
+            clearSlotFingerprint("dev-recoge");
+            clearSlotFingerprint("dev-entrega");
+            setNowDateTime("dev-fecha");
+        }
+
+        function startTrasladoFor(id) {
+            switchTab("traslado");
+            document.getElementById("tra-moto").value = id;
+            onSelectTrasladoMoto();
+        }
+
+        function onSelectTrasladoMoto() {
+            const rec = records.find(r => r.id === document.getElementById("tra-moto").value);
+            document.getElementById("tra-origen").value = rec ? getSedeActual(rec) : "";
+        }
+
+        function populateTrasladoView() {
+            const sel = document.getElementById("tra-moto");
+            if (!sel) return;
+            const prev = sel.value;
+            const enAlmacen = records.filter(r => r.estado === "ALMACEN");
+            sel.innerHTML = `<option value="">-- Seleccione una motocicleta (${enAlmacen.length}) --</option>` +
+                enAlmacen.map(r => `<option value="${escapeHtml(r.id)}">${escapeHtml(r.folioIngreso)} | Placa: ${escapeHtml(r.placa)} | ${escapeHtml(r.marca)} ${escapeHtml(r.modelo)} | Sede: ${escapeHtml(getSedeActual(r))}</option>`).join("");
+            sel.value = enAlmacen.some(r => r.id === prev) ? prev : "";
+
+            document.getElementById("next-tra-folio").textContent = generateNextFolio("TRA");
+            const sedes = [...new Set(records.flatMap(r => (r.traslados || []).flatMap(t => [t.sedeOrigen, t.sedeDestino])))];
+            document.getElementById("tra-sedes").innerHTML = sedes.map(s => `<option value="${escapeHtml(s)}">`).join("");
+
+            const filas = records.flatMap(r => (r.traslados || []).map((t, i) => ({ r, t, i })))
+                .sort((a, b) => String(b.t.fecha).localeCompare(String(a.t.fecha)));
+            const hist = document.getElementById("tra-historial");
+            if (!hist) return;
+            hist.innerHTML = !filas.length
+                ? "<p style='margin:0; color:#64748b;'>Aún no hay traslados registrados.</p>"
+                : `<table class="doc-table" style="font-size:12px;"><thead><tr><th>Folio</th><th>Fecha</th><th>Placa</th><th>Origen</th><th>Destino</th><th>Transportista</th><th>Acta</th></tr></thead><tbody>` +
+                  filas.map(f => `<tr>
+                    <td>${escapeHtml(f.t.folio)}</td>
+                    <td>${escapeHtml(formatDateTimeHuman(f.t.fecha))}</td>
+                    <td><strong>${escapeHtml(f.r.placa)}</strong></td>
+                    <td>${escapeHtml(f.t.sedeOrigen)}</td>
+                    <td>${escapeHtml(f.t.sedeDestino)}</td>
+                    <td>${escapeHtml(f.t.transportista)}</td>
+                    <td><button type="button" class="btn btn-sm btn-outline" onclick="openTrasladoActa('${escapeHtml(f.r.id)}', ${f.i})">🖨️ Imprimir</button></td>
+                  </tr>`).join("") + `</tbody></table>`;
+        }
+
+        function handleSaveTraslado(event, imprimir) {
+            if (event) event.preventDefault();
+            if (!validateFormWithFeedback(document.getElementById("form-traslado"))) return;
+            const id = document.getElementById("tra-moto").value;
+            const rec = records.find(r => r.id === id);
+            if (!rec || rec.estado !== "ALMACEN") { showToast("Seleccione una motocicleta en almacén.", "error"); return; }
+
+            const origen = document.getElementById("tra-origen").value.trim().toUpperCase();
+            const destino = document.getElementById("tra-destino").value.trim().toUpperCase();
+            if (origen === destino) { showToast("La sede de destino debe ser distinta a la de origen.", "error"); return; }
+
+            const entregaDni = document.getElementById("tra-entrega-dni").value.trim();
+            const entregaNombre = document.getElementById("tra-entrega-nombre").value.trim().toUpperCase();
+            const choferDni = document.getElementById("tra-chofer-dni").value.trim();
+            const choferNombre = document.getElementById("tra-chofer-nombre").value.trim().toUpperCase();
+            const recibeDni = document.getElementById("tra-recibe-dni").value.trim();
+            const recibeNombre = document.getElementById("tra-recibe-nombre").value.trim().toUpperCase();
+
+            if (entregaNombre) addToDirectory("almacen", entregaDni, entregaNombre, false);
+            if (choferNombre) addToDirectory("transportistas", choferDni, choferNombre, false);
+            if (recibeNombre) addToDirectory("almacen", recibeDni, recibeNombre, false);
+
+            const t = {
+                folio: generateNextFolio("TRA"),
+                fecha: document.getElementById("tra-fecha").value,
+                sedeOrigen: origen,
+                sedeDestino: destino,
+                ubicacionDestino: document.getElementById("tra-ubicacion").value.trim().toUpperCase(),
+                motivo: document.getElementById("tra-motivo").value.trim(),
+                vehiculo: document.getElementById("tra-vehiculo").value.trim().toUpperCase(),
+                entregaDni, entrega: entregaNombre,
+                transportistaDni: choferDni, transportista: choferNombre,
+                recibeDni, recibe: recibeNombre,
+                observaciones: document.getElementById("tra-obs").value.trim(),
+                huellas: {
+                    entrega: slotFingerprints["tra-entrega"] || null,
+                    transportista: slotFingerprints["tra-chofer"] || null,
+                    recibe: slotFingerprints["tra-recibe"] || null
+                }
+            };
+
+            rec.traslados = [...(rec.traslados || []), t];
+            rec.updatedAt = new Date().toISOString();
+            persistRecordsLocal();
+            postToGoogleSheets({ action: "upsert", record: rec });
+            showToast(`✅ Traslado ${t.folio} registrado y sincronizado.`, "success");
+
+            document.getElementById("form-traslado").reset();
+            setNowDateTime("tra-fecha");
+            clearSlotFingerprint("tra-entrega");
+            clearSlotFingerprint("tra-chofer");
+            clearSlotFingerprint("tra-recibe");
+            if (imprimir) openTrasladoActa(rec.id, rec.traslados.length - 1);
+        }
+
+        function openTrasladoActa(id, idx) {
+            currentPrintRecordId = id;
+            currentTrasladoIdx = idx;
+            setPrintMode("TRASLADO");
+            document.getElementById("print-modal").classList.remove("hidden");
+        }
+
+        function openPrintPreview(recordId, mode = "INGRESO") {
+            currentPrintRecordId = recordId;
+            currentTrasladoIdx = null;
+            setPrintMode(mode);
+            document.getElementById("print-modal").classList.remove("hidden");
+        }
+
+        function closePrintModal() { document.getElementById("print-modal").classList.add("hidden"); }
+
+        function setPrintMode(mode) {
+            currentPrintMode = mode;
+            const rec = records.find(r => r.id === currentPrintRecordId);
+            const hasTra = Boolean(rec && rec.traslados && rec.traslados.length);
+            const btnTra = document.getElementById("btn-mode-traslado");
+            if (btnTra) btnTra.classList.toggle("hidden", !hasTra);
+
+            ["INGRESO", "SALIDA", "INTEGRAL", "TRASLADO"].forEach(m => {
+                const btn = document.getElementById("btn-mode-" + m.toLowerCase());
+                if (btn) btn.className = (m === mode ? "btn btn-sm btn-amber" : "btn btn-sm btn-outline") + (m === "TRASLADO" && !hasTra ? " hidden" : "");
+            });
+
+            const container = document.getElementById("print-sheet-content");
+            if (!rec || !container) return;
+
+            if (mode === "INGRESO") container.innerHTML = buildActaIngresoHTML(rec);
+            else if (mode === "SALIDA") container.innerHTML = buildActaDevolucionHTML(rec);
+            else if (mode === "TRASLADO") {
+                const list = rec.traslados || [];
+                const t = list[currentTrasladoIdx ?? list.length - 1];
+                if (t) container.innerHTML = buildActaTrasladoHTML(rec, t);
+            } else {
+                container.innerHTML = buildActaIngresoHTML(rec) + `<div class="page-break-before"></div>` + buildActaDevolucionHTML(rec);
+            }
+        }
+
+        function preparePrint() {
+            const modal = document.getElementById("print-modal");
+            if (modal.classList.contains("hidden")) return;
+            document.getElementById("print-area").innerHTML = `<div class="a4-sheet">${document.getElementById("print-sheet-content").innerHTML}</div>`;
+            document.body.classList.add("printing-acta");
+        }
+        window.addEventListener("beforeprint", preparePrint);
+        window.addEventListener("afterprint", () => {
+            document.body.classList.remove("printing-acta");
+            document.getElementById("print-area").innerHTML = "";
+        });
+        function printActa() { preparePrint(); window.print(); }
+
+        function buildActaIngresoHTML(rec) {
+            const half = Math.ceil((rec.checklist || []).length / 2);
+            const leftParts = (rec.checklist || []).slice(0, half);
+            const rightParts = (rec.checklist || []).slice(half);
+            const renderPartRows = (arr) => arr.map(item => `<tr><td>${escapeHtml(item.parte)}</td><td style="font-weight:700; color:${item.estado === "Buen Estado" ? "#065f46" : "#b91c1c"};">${escapeHtml(item.estado)}</td></tr>`).join("");
+            const hIng = rec.huellasIngreso || {};
+
+            return `<div>
+                <div class="doc-header">
+                    <div>
+                        <div style="font-size:13px; font-weight:800; color:#0f172a;">${escapeHtml(appConfig.empresaNombre)}</div>
+                        <div style="font-size:9px; color:#475569;">RUC: ${escapeHtml(appConfig.empresaRuc)} • ${escapeHtml(appConfig.empresaDireccion)} • Tel: ${escapeHtml(appConfig.empresaTelefono)}</div>
+                        <div style="margin-top:4px; font-size:11.5px; font-weight:800; color:#d97706;">ACTA DE RECEPCIÓN E INTERNAMIENTO DE VEHÍCULO</div>
+                    </div>
+                    <div class="doc-folio-box">
+                        <div style="font-size:8.5px; font-weight:700; color:#475569;">FOLIO INTERNAMIENTO</div>
+                        <div style="font-size:13px; font-weight:800; font-family:monospace;">${escapeHtml(rec.folioIngreso)}</div>
+                        <div style="font-size:8.5px; margin-top:2px;">${escapeHtml(formatDateTimeHuman(rec.fechaIngreso))}</div>
+                    </div>
+                </div>
+                <div class="doc-sec-title">1. Datos del Titular / Deudor y Ubicación de Custodia</div>
+                <table class="doc-table">
+                    <tr><th style="width:20%;">Titular / Cliente:</th><td style="width:42%;"><strong>${escapeHtml(rec.clienteNombre)}</strong></td><th style="width:16%;">DNI / Doc.:</th><td style="width:22%; font-family:monospace;"><strong>${escapeHtml(rec.clienteDni)}</strong></td></tr>
+                    <tr><th>Teléfono:</th><td>${escapeHtml(rec.clienteTelefono || "-")}</td><th>Motivo:</th><td>${escapeHtml(rec.motivo || "-")}</td></tr>
+                    <tr><th>Ubicación Almacén:</th><td colspan="3">${escapeHtml(rec.ubicacionAlmacen || "Patio Principal de Custodia")}</td></tr>
+                </table>
+                <div class="doc-sec-title">2. Identificación Técnica de la Motocicleta</div>
+                <table class="doc-table">
+                    <tr><th style="width:16%;">Placa:</th><td style="width:34%; font-family:monospace; font-size:11px;"><strong>${escapeHtml(rec.placa)}</strong></td><th style="width:18%;">Chasis / VIN:</th><td style="width:32%; font-family:monospace;"><strong>${escapeHtml(rec.chasis)}</strong></td></tr>
+                    <tr><th>Marca:</th><td>${escapeHtml(rec.marca)}</td><th>Modelo:</th><td>${escapeHtml(rec.modelo)}</td></tr>
+                    <tr><th>Color:</th><td>${escapeHtml(rec.color)}</td><th>Km Ingreso:</th><td><strong>${escapeHtml(rec.kilometraje)} km</strong> (${escapeHtml(rec.combustibleLlaves || "-")})</td></tr>
+                </table>
+                <div class="doc-sec-title">3. Inventario Físico y Estado de Componentes al Ingreso</div>
+                <div class="checklist-2col">
+                    <table class="doc-table"><thead><tr><th>Componente / Parte</th><th style="width:38%;">Estado</th></tr></thead><tbody>${renderPartRows(leftParts)}</tbody></table>
+                    <table class="doc-table"><thead><tr><th>Componente / Parte</th><th style="width:38%;">Estado</th></tr></thead><tbody>${renderPartRows(rightParts)}</tbody></table>
+                </div>
+                <div class="doc-sec-title">4. Observaciones y Novedades de Recepción</div>
+                <div class="doc-obs-box">${escapeHtml(rec.observaciones || "Sin observaciones adicionales.")}</div>
+                <div class="signatures-row">
+                    <div class="sig-card">
+                        <div style="font-size:9px; font-weight:800; color:#475569; text-transform:uppercase;">Entregué Conforme (Gestor / Recuperadora)</div>
+                        <div class="sig-body-flex">
+                            <div class="sig-line-block"><strong>${escapeHtml(rec.entregadoPor)}</strong><br><span>${rec.entregadoPorDni ? "DNI: " + escapeHtml(rec.entregadoPorDni) : "Firma y Sello"}</span></div>
+                            ${renderDocFingerprintBox(hIng.entregado, "Gestor / Recuperadora")}
+                        </div>
+                    </div>
+                    <div class="sig-card">
+                        <div style="font-size:9px; font-weight:800; color:#475569; text-transform:uppercase;">Recibí Conforme (Responsable de Almacén)</div>
+                        <div class="sig-body-flex">
+                            <div class="sig-line-block"><strong>${escapeHtml(rec.recibidoPor)}</strong><br><span>${rec.recibidoPorDni ? "DNI: " + escapeHtml(rec.recibidoPorDni) : "Encargado de Almacén"}</span></div>
+                            ${renderDocFingerprintBox(hIng.recibido, "Responsable de Almacén")}
+                        </div>
+                    </div>
+                </div>
+            </div>`;
+        }
+
+        function buildActaDevolucionHTML(rec) {
+            const dev = rec.devolucion || {
+                folioDevolucion: generateNextFolio("DEV"),
+                fechaDevolucion: new Date().toISOString(),
+                motivoLiberacion: "Carta de Liberación / No Adeudo",
+                documentoRespaldo: "PENDIENTE",
+                kmSalida: rec.kilometraje,
+                recogeDni: rec.clienteDni,
+                recogeNombre: rec.clienteNombre,
+                calidadRecoge: "Titular del Crédito / Vehículo",
+                entregaAlmacen: rec.recibidoPor,
+                estadoSalida: "Conforme según inventario de ingreso",
+                observaciones: "",
+                huellas: {}
+            };
+            const hDev = dev.huellas || {};
+            return `<div>
+                <div class="doc-header restitucion">
+                    <div>
+                        <div style="font-size:13px; font-weight:800; color:#0f172a;">${escapeHtml(appConfig.empresaNombre)}</div>
+                        <div style="font-size:9px; color:#475569;">RUC: ${escapeHtml(appConfig.empresaRuc)} • ${escapeHtml(appConfig.empresaDireccion)} • Tel: ${escapeHtml(appConfig.empresaTelefono)}</div>
+                        <div style="margin-top:4px; font-size:11.5px; font-weight:800; color:#065f46;">ACTA DE RESTITUCIÓN Y ENTREGA DE UNIDAD VEHICULAR</div>
+                    </div>
+                    <div class="doc-folio-box">
+                        <div style="font-size:8.5px; font-weight:700; color:#065f46;">FOLIO DEVOLUCIÓN</div>
+                        <div style="font-size:13px; font-weight:800; font-family:monospace; color:#065f46;">${escapeHtml(dev.folioDevolucion)}</div>
+                        <div style="font-size:8.5px; margin-top:2px;">Ref. Ingreso: <strong>${escapeHtml(rec.folioIngreso)}</strong></div>
+                    </div>
+                </div>
+                <div class="doc-sec-title restitucion">1. Respaldo y Autorización de Liberación</div>
+                <table class="doc-table">
+                    <tr><th style="width:22%;">Fecha/Hora Entrega:</th><td style="width:28%;"><strong>${escapeHtml(formatDateTimeHuman(dev.fechaDevolucion))}</strong></td><th style="width:22%;">Doc. de Liberación:</th><td style="width:28%; font-family:monospace;"><strong>${escapeHtml(dev.documentoRespaldo || "-")}</strong></td></tr>
+                    <tr><th>Motivo Liberación:</th><td colspan="3">${escapeHtml(dev.motivoLiberacion)}</td></tr>
+                </table>
+                <div class="doc-sec-title restitucion">2. Datos de la Unidad Vehicular Restituida</div>
+                <table class="doc-table">
+                    <tr><th style="width:16%;">Placa:</th><td style="width:34%; font-family:monospace; font-size:11px;"><strong>${escapeHtml(rec.placa)}</strong></td><th style="width:18%;">Chasis / VIN:</th><td style="width:32%; font-family:monospace;"><strong>${escapeHtml(rec.chasis)}</strong></td></tr>
+                    <tr><th>Marca / Modelo:</th><td>${escapeHtml(rec.marca)} ${escapeHtml(rec.modelo)}</td><th>Color:</th><td>${escapeHtml(rec.color)}</td></tr>
+                    <tr><th>Km Ingreso:</th><td>${escapeHtml(rec.kilometraje)} km</td><th>Km Salida:</th><td><strong>${escapeHtml(dev.kmSalida)} km</strong></td></tr>
+                </table>
+                <div class="doc-sec-title restitucion">3. Identificación del Titular / Persona que Recoge</div>
+                <table class="doc-table">
+                    <tr><th style="width:22%;">Titular Registrado:</th><td style="width:42%;">${escapeHtml(rec.clienteNombre)}</td><th style="width:14%;">DNI Titular:</th><td style="width:22%; font-family:monospace;">${escapeHtml(rec.clienteDni)}</td></tr>
+                    <tr><th>Persona que Recoge:</th><td><strong>${escapeHtml(dev.recogeNombre)}</strong></td><th>DNI Recoge:</th><td style="font-family:monospace;"><strong>${escapeHtml(dev.recogeDni)}</strong></td></tr>
+                    <tr><th>Calidad:</th><td>${escapeHtml(dev.calidadRecoge)}</td><th>Conformidad:</th><td><strong>${escapeHtml(dev.estadoSalida)}</strong></td></tr>
+                </table>
+                <div class="doc-sec-title restitucion">4. Observaciones de Entrega</div>
+                <div class="doc-obs-box">${escapeHtml(dev.observaciones || "Unidad entregada en las mismas condiciones físicas detalladas en el acta de ingreso.")}</div>
+                <div class="doc-legal-box"><strong>DECLARACIÓN DE CONFORMIDAD:</strong> El receptor declara recibir la motocicleta a su entera satisfacción, verificando sus componentes, accesorios y kilometraje, otorgando total conformidad.</div>
+                <div class="signatures-row">
+                    <div class="sig-card">
+                        <div style="font-size:9px; font-weight:800; color:#065f46; text-transform:uppercase;">Entregué Conforme (Almacén / Custodia)</div>
+                        <div class="sig-body-flex">
+                            <div class="sig-line-block"><strong>${escapeHtml(dev.entregaAlmacen)}</strong><br><span>${dev.entregaAlmacenDni ? "DNI: " + escapeHtml(dev.entregaAlmacenDni) : "Responsable de Entrega"}</span></div>
+                            ${renderDocFingerprintBox(hDev.entrega, "Responsable de Almacén")}
+                        </div>
+                    </div>
+                    <div class="sig-card">
+                        <div style="font-size:9px; font-weight:800; color:#065f46; text-transform:uppercase;">Recibí Conforme (Cliente / Receptor)</div>
+                        <div class="sig-body-flex">
+                            <div class="sig-line-block"><strong>${escapeHtml(dev.recogeNombre)}</strong><br><span>DNI: ${escapeHtml(dev.recogeDni)}</span></div>
+                            ${renderDocFingerprintBox(hDev.recoge, "Cliente / Receptor")}
+                        </div>
+                    </div>
+                </div>
+            </div>`;
+        }
+
+        function buildActaTrasladoHTML(rec, t) {
+            const fila = (a, b, c, d) => `<tr><th style="width:18%;">${a}</th><td style="width:32%;">${escapeHtml(b || "-")}</td><th style="width:18%;">${c}</th><td style="width:32%;">${escapeHtml(d || "-")}</td></tr>`;
+            const hTra = t.huellas || {};
+            const firma = (titulo, nombre, pie, fp) => `
+                <div class="sig-card">
+                    <div style="font-size:8.5px; font-weight:800; color:#1e3a8a; text-transform:uppercase;">${titulo}</div>
+                    <div class="sig-body-flex">
+                        <div class="sig-line-block"><strong>${escapeHtml(nombre || " ")}</strong><br><span>${escapeHtml(pie)}</span></div>
+                        ${renderDocFingerprintBox(fp, titulo)}
+                    </div>
+                </div>`;
+            return `<div>
+                <div class="doc-header traslado">
+                    <div>
+                        <div style="font-size:13px; font-weight:800;">${escapeHtml(appConfig.empresaNombre)}</div>
+                        <div style="font-size:9px; color:#475569;">RUC: ${escapeHtml(appConfig.empresaRuc)} • ${escapeHtml(appConfig.empresaDireccion)} • Tel: ${escapeHtml(appConfig.empresaTelefono)}</div>
+                        <div style="margin-top:4px; font-size:11.5px; font-weight:800; color:#1d4ed8;">ACTA DE TRASLADO DE VEHÍCULO ENTRE SEDES</div>
+                    </div>
+                    <div class="doc-folio-box">
+                        <div style="font-size:8.5px; font-weight:700; color:#1d4ed8;">FOLIO TRASLADO</div>
+                        <div style="font-size:13px; font-weight:800; font-family:monospace; color:#1d4ed8;">${escapeHtml(t.folio)}</div>
+                        <div style="font-size:8.5px;">Ref. Ingreso: <strong>${escapeHtml(rec.folioIngreso)}</strong></div>
+                    </div>
+                </div>
+                <div class="doc-sec-title traslado">1. Datos del Traslado</div>
+                <table class="doc-table">
+                    ${fila("Fecha / Hora:", formatDateTimeHuman(t.fecha), "Motivo:", t.motivo)}
+                    ${fila("Sede de Origen:", t.sedeOrigen, "Sede de Destino:", t.sedeDestino)}
+                    ${fila("Ubicación Destino:", t.ubicacionDestino, "Vehículo Transporte:", t.vehiculo)}
+                    ${fila("Transportista:", t.transportista, "DNI:", t.transportistaDni)}
+                </table>
+                <div class="doc-sec-title traslado">2. Unidad Trasladada</div>
+                <table class="doc-table">
+                    ${fila("Placa:", rec.placa, "Chasis / VIN:", rec.chasis)}
+                    ${fila("Marca / Modelo:", `${rec.marca} ${rec.modelo}`, "Color:", rec.color)}
+                    ${fila("Titular:", rec.clienteNombre, "DNI Titular:", rec.clienteDni)}
+                    ${fila("Km Ingreso:", `${rec.kilometraje} km`, "Combustible / Llaves:", rec.combustibleLlaves)}
+                </table>
+                <div class="doc-sec-title traslado">3. Observaciones</div>
+                <div class="doc-obs-box">${escapeHtml(t.observaciones || "Sin observaciones.")}</div>
+                <div class="signatures-row cols-3">
+                    ${firma("Autoriza / Entrega", t.entrega, t.entregaDni ? "DNI: " + t.entregaDni : "Sede de Origen", hTra.entrega)}
+                    ${firma("Transportista", t.transportista, "DNI: " + (t.transportistaDni || ""), hTra.transportista)}
+                    ${firma("Recibe Conforme", t.recibe, t.recibeDni ? "DNI: " + t.recibeDni : "Sede de Destino", hTra.recibe)}
+                </div>
+            </div>`;
+        }
+
+        function populateConfigForm() {
+            document.getElementById("cfg-sheets-url").value = appConfig.sheetsUrl || DEFAULT_SHEETS_URL;
+            document.getElementById("cfg-empresa-nombre").value = appConfig.empresaNombre || "";
+            document.getElementById("cfg-empresa-ruc").value = appConfig.empresaRuc || "";
+            document.getElementById("cfg-empresa-telefono").value = appConfig.empresaTelefono || "";
+            document.getElementById("cfg-empresa-direccion").value = appConfig.empresaDireccion || "";
+            document.getElementById("cfg-gemini-key").value = appConfig.geminiApiKey || "";
+            document.getElementById("cfg-api-token").value = appConfig.apiToken || "";
+            document.getElementById("cfg-api-dni-url").value = appConfig.apiDniUrl || "";
+            document.getElementById("cfg-api-placa-url").value = appConfig.apiPlacaUrl || "";
+            updateCacheStatsLabel();
+        }
+
+        function updateCacheStatsLabel() {
+            const label = document.getElementById("cache-stats-label");
+            if (!label) return;
+            label.textContent = `Caché local: ${Object.keys(lookupCache.dnis || {}).length} DNIs y ${Object.keys(lookupCache.placas || {}).length} Placas`;
+        }
+
+        function handleSaveConfig(event) {
+            event.preventDefault();
+            appConfig = {
+                sheetsUrl: (document.getElementById("cfg-sheets-url").value || DEFAULT_SHEETS_URL).trim(),
+                empresaNombre: document.getElementById("cfg-empresa-nombre").value.trim(),
+                empresaRuc: document.getElementById("cfg-empresa-ruc").value.trim(),
+                empresaTelefono: document.getElementById("cfg-empresa-telefono").value.trim(),
+                empresaDireccion: document.getElementById("cfg-empresa-direccion").value.trim(),
+                geminiApiKey: document.getElementById("cfg-gemini-key").value.trim(),
+                apiToken: document.getElementById("cfg-api-token").value.trim(),
+                apiDniUrl: document.getElementById("cfg-api-dni-url").value.trim(),
+                apiPlacaUrl: document.getElementById("cfg-api-placa-url").value.trim()
+            };
+            try { localStorage.setItem(CONFIG_KEY, JSON.stringify(appConfig)); } catch (e) {}
+            lastSheetsSnapshotHash = "";
+            syncFromGoogleSheets(true);
+        }
+
+        function exportToCSV() {
+            if (records.length === 0) { showToast("No hay registros para exportar.", "info"); return; }
+            const headers = ["Folio Ingreso", "Estado", "Fecha Ingreso", "DNI Cliente", "Titular", "Placa", "Chasis/VIN", "Marca", "Modelo", "Color", "Km Ingreso", "Folio Devolucion", "Fecha Devolucion", "Quien Recogio"];
+            const rows = records.map(r => [
+                r.folioIngreso, r.estado, r.fechaIngreso, r.clienteDni, r.clienteNombre,
+                r.placa, r.chasis, r.marca, r.modelo, r.color, r.kilometraje,
+                r.devolucion?.folioDevolucion || "", r.devolucion?.fechaDevolucion || "", r.devolucion?.recogeNombre || ""
+            ].map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(","));
+            const blob = new Blob(["\uFEFF" + [headers.join(","), ...rows].join("\n")], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `MotoCustodia_Historial_${new Date().toISOString().slice(0, 10)}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function exportBackupJSON() {
+            const payload = {
+                exportedAt: new Date().toISOString(),
+                records, config: appConfig, cache: lookupCache,
+                directory: staffDirectory, fingerprints: fingerprintRegistry
+            };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `MotoCustodia_Backup_${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function importBackupJSON(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (Array.isArray(parsed.records)) records = parsed.records;
+                    if (parsed.directory) { staffDirectory = { ...staffDirectory, ...parsed.directory }; saveDirectory(); }
+                    if (parsed.fingerprints) { fingerprintRegistry = { ...fingerprintRegistry, ...parsed.fingerprints }; saveFingerprints(); }
+                    persistRecordsLocal();
+                    postToGoogleSheets({ action: "upload_local", records });
+                    showToast(`Respaldo restaurado (${records.length} registros).`, "success");
+                } catch (err) { showToast("El archivo JSON no es válido.", "error"); }
+            };
+            reader.readAsText(file);
+        }
+    </script>
+</body>
+</html>
+```[cite: 1, 2]
+
+¿Ya probaste abrirlo y pulsar **Sincronizar y Verificar** en **4. Configuración y API**?[cite: 2]
