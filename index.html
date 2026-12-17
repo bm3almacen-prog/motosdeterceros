@@ -277,6 +277,7 @@
             font-weight: 700;
             padding: 2px 8px;
             border-radius: 999px;
+            white-space: nowrap;
         }
 
         .input-group { display: flex; align-items: stretch; gap: 6px; }
@@ -1179,7 +1180,6 @@
                         </div>
                         <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
                             <button type="button" class="btn btn-sm btn-emerald" onclick="syncFromGoogleSheets(true)">🔌 Sincronizar y Verificar</button>
-			    <button type="button" class="btn btn-sm btn-outline" onclick="outbox=[]; saveOutbox(); syncFromGoogleSheets(true); showToast('Cola de pendientes limpiada y sincronizando...', 'info');">🧹 Limpiar Cola Pendiente</button>
                         </div>
                         <div id="sheets-diag-box" class="hidden" style="margin-top:12px; background:#fff1f2; border:1px solid #fecdd3; border-radius:10px; padding:11px 14px; font-size:12px; color:#9f1239; line-height:1.45;"></div>
                     </div>
@@ -1443,6 +1443,13 @@
                         <div class="span-2"><label for="edit-dev-obs" style="margin-bottom:4px;">Observaciones de Salida</label><input type="text" id="edit-dev-obs"></div>
                     </div>
                 </div>
+
+                <!-- Huellas dactilares pendientes (solo se permite agregar si no existe huella) -->
+                <div id="edit-fingerprints-section" style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:12px; padding:12px; margin-bottom:14px;">
+                    <strong style="display:block; font-size:12px; color:#0f172a; margin-bottom:8px;">🫆 Huellas Dactilares del Registro (Solo se permite agregar si falta)</strong>
+                    <div id="edit-fp-grid" class="grid-2" style="gap:10px;"></div>
+                </div>
+
                 <div style="display:flex; justify-content:flex-end; gap:10px;">
                     <button type="button" class="btn btn-outline" onclick="closeEditModal()">Cancelar</button>
                     <button type="submit" class="btn btn-emerald">💾 Guardar Cambios y Sincronizar</button>
@@ -1860,17 +1867,18 @@
                     fingerprintRegistry[dni] = fp;
                     saveFingerprints();
                     queueOp({
-    action: "sync_huellas",
-    huellas: {
-        [dni]: {
-            dni: fp.dni,
-            nombre: fp.nombre,
-            hash: fp.hash,
-            credentialIdB64: fp.credentialIdB64,
-            fecha: fp.createdAt
-        }
-    }
-});
+                        action: "sync_huellas",
+                        huellas: {
+                            [dni]: {
+                                dni: fp.dni,
+                                nombre: fp.nombre,
+                                hash: fp.hash,
+                                credentialIdB64: fp.credentialIdB64,
+                                fecha: fp.createdAt,
+                                dataUrl: fp.image
+                            }
+                        }
+                    });
                     syncFromGoogleSheets(false);
                 }
 
@@ -1944,6 +1952,198 @@
                     <img src="${fp.image}" alt="Huella dactilar"><span class="fp-tag">Verificada</span></div>`;
             }
             return `<div class="huella-box">Huella<br>Digital</div>`;
+        }
+
+        function renderEditFingerprintsSection(rec) {
+            const grid = document.getElementById("edit-fp-grid");
+            if (!grid || !rec) return;
+
+            const slots = [
+                {
+                    scope: "ingreso",
+                    key: "entregado",
+                    label: "Ingreso — Gestor / Recuperadora",
+                    dni: rec.entregadoPorDni || "",
+                    nombre: rec.entregadoPor || "",
+                    fp: rec.huellasIngreso?.entregado || null,
+                    btnClass: "btn-amber"
+                },
+                {
+                    scope: "ingreso",
+                    key: "recibido",
+                    label: "Ingreso — Responsable de Almacén",
+                    dni: rec.recibidoPorDni || "",
+                    nombre: rec.recibidoPor || "",
+                    fp: rec.huellasIngreso?.recibido || null,
+                    btnClass: "btn-primary"
+                }
+            ];
+
+            if (rec.estado === "ENTREGADO" && rec.devolucion) {
+                slots.push(
+                    {
+                        scope: "devolucion",
+                        key: "entrega",
+                        label: "Devolución — Responsable de Almacén",
+                        dni: rec.devolucion.entregaAlmacenDni || "",
+                        nombre: rec.devolucion.entregaAlmacen || "",
+                        fp: rec.devolucion.huellas?.entrega || null,
+                        btnClass: "btn-primary"
+                    },
+                    {
+                        scope: "devolucion",
+                        key: "recoge",
+                        label: "Devolución — Cliente / Receptor",
+                        dni: rec.devolucion.recogeDni || "",
+                        nombre: rec.devolucion.recogeNombre || "",
+                        fp: rec.devolucion.huellas?.recoge || null,
+                        btnClass: "btn-emerald"
+                    }
+                );
+            }
+
+            grid.innerHTML = slots.map(s => {
+                if (s.fp && s.fp.image) {
+                    return `
+                    <div class="fp-panel signed" style="margin-top:0;">
+                        <div class="fp-mini-preview" onclick='openFingerprintModal(${escapeHtml(JSON.stringify(s.fp))})' title="Ver huella">
+                            <img src="${s.fp.image}" alt="Huella">
+                        </div>
+                        <div class="fp-meta">
+                            <strong>${escapeHtml(s.label)}</strong>
+                            <span>✓ Registrada (${escapeHtml(s.fp.dni || s.dni || "-")})</span>
+                        </div>
+                        <span class="auto-chip">Bloqueada</span>
+                    </div>`;
+                }
+                return `
+                <div class="fp-panel" style="margin-top:0;">
+                    <div class="fp-mini-preview">
+                        <span style="font-size:18px; color:#94a3b8;">🫆</span>
+                    </div>
+                    <div class="fp-meta">
+                        <strong>${escapeHtml(s.label)}</strong>
+                        <span>${escapeHtml(s.nombre || "Sin nombre")} ${s.dni ? "• DNI " + escapeHtml(s.dni) : "• Sin DNI"}</span>
+                    </div>
+                    <button type="button" class="btn btn-xs ${s.btnClass}"
+                        onclick="stampMissingFingerprintOnRecord('${escapeHtml(rec.id)}', '${s.scope}', '${s.key}', '${escapeHtml(s.label)}')">
+                        + Agregar Huella
+                    </button>
+                </div>`;
+            }).join("");
+        }
+
+        async function stampMissingFingerprintOnRecord(recordId, scope, key, rolLabel, trasladoIdx = null) {
+            const rec = records.find(r => r.id === recordId);
+            if (!rec) return;
+
+            let currentFp = null;
+            let dni = "";
+            let nombre = "";
+
+            if (scope === "ingreso") {
+                rec.huellasIngreso = rec.huellasIngreso || {};
+                currentFp = rec.huellasIngreso[key];
+                dni = key === "entregado" ? (rec.entregadoPorDni || "") : (rec.recibidoPorDni || "");
+                nombre = key === "entregado" ? (rec.entregadoPor || "") : (rec.recibidoPor || "");
+            } else if (scope === "devolucion" && rec.devolucion) {
+                rec.devolucion.huellas = rec.devolucion.huellas || {};
+                currentFp = rec.devolucion.huellas[key];
+                dni = key === "entrega" ? (rec.devolucion.entregaAlmacenDni || "") : (rec.devolucion.recogeDni || "");
+                nombre = key === "entrega" ? (rec.devolucion.entregaAlmacen || "") : (rec.devolucion.recogeNombre || "");
+            } else if (scope === "traslado" && rec.traslados && rec.traslados[trasladoIdx]) {
+                const t = rec.traslados[trasladoIdx];
+                t.huellas = t.huellas || {};
+                currentFp = t.huellas[key];
+                if (key === "entrega") { dni = t.entregaDni || ""; nombre = t.entrega || ""; }
+                else if (key === "transportista") { dni = t.transportistaDni || ""; nombre = t.transportista || ""; }
+                else if (key === "recibe") { dni = t.recibeDni || ""; nombre = t.recibe || ""; }
+            }
+
+            if (currentFp && currentFp.image) {
+                showToast("Este firmante ya tiene una huella dactilar registrada.", "info");
+                return;
+            }
+
+            dni = String(dni).replace(/\D/g, "");
+            if (dni.length !== 8) {
+                const inputDni = prompt(`Ingrese el DNI (8 dígitos) de "${nombre || rolLabel}" para registrar su huella:`);
+                if (inputDni === null) return;
+                dni = inputDni.replace(/\D/g, "");
+                if (dni.length !== 8) {
+                    showToast("El DNI debe tener exactamente 8 dígitos.", "error");
+                    return;
+                }
+            }
+
+            nombre = String(nombre || "").trim().toUpperCase();
+            if (!nombre) {
+                const inputNombre = prompt(`Ingrese el Nombre Completo para ${rolLabel}:`);
+                if (!inputNombre || !inputNombre.trim()) return;
+                nombre = inputNombre.trim().toUpperCase();
+            }
+
+            try {
+                showToast("Solicitando confirmación con la huella del celular...", "info");
+                const existing = fingerprintRegistry[dni] || null;
+                const fp = await authenticateMobileBiometric(dni, nombre, existing);
+
+                if (!existing) {
+                    fingerprintRegistry[dni] = fp;
+                    saveFingerprints();
+                    queueOp({
+                        action: "sync_huellas",
+                        huellas: {
+                            [dni]: {
+                                dni: fp.dni,
+                                nombre: fp.nombre,
+                                hash: fp.hash,
+                                credentialIdB64: fp.credentialIdB64,
+                                fecha: fp.createdAt,
+                                dataUrl: fp.image
+                            }
+                        }
+                    });
+                }
+
+                const stampedObj = {
+                    dni: fp.dni,
+                    nombre,
+                    rol: rolLabel,
+                    hash: fp.hash,
+                    credentialIdB64: fp.credentialIdB64 || "",
+                    image: fp.image,
+                    stampedAt: new Date().toISOString()
+                };
+
+                if (scope === "ingreso") {
+                    rec.huellasIngreso[key] = stampedObj;
+                    if (key === "entregado") { rec.entregadoPorDni = dni; rec.entregadoPor = nombre; }
+                    else { rec.recibidoPorDni = dni; rec.recibidoPor = nombre; }
+                } else if (scope === "devolucion") {
+                    rec.devolucion.huellas[key] = stampedObj;
+                    if (key === "entrega") { rec.devolucion.entregaAlmacenDni = dni; rec.devolucion.entregaAlmacen = nombre; }
+                    else { rec.devolucion.recogeDni = dni; rec.devolucion.recogeNombre = nombre; }
+                } else if (scope === "traslado") {
+                    const t = rec.traslados[trasladoIdx];
+                    t.huellas[key] = stampedObj;
+                    if (key === "entrega") { t.entregaDni = dni; t.entrega = nombre; }
+                    else if (key === "transportista") { t.transportistaDni = dni; t.transportista = nombre; }
+                    else if (key === "recibe") { t.recibeDni = dni; t.recibe = nombre; }
+                }
+
+                rec.updatedAt = new Date().toISOString();
+                persistRecordsLocal();
+                postToGoogleSheets({ action: "upsert", record: rec });
+
+                if (!document.getElementById("edit-modal").classList.contains("hidden")) {
+                    renderEditFingerprintsSection(rec);
+                }
+
+                showToast(`✓ Huella agregada y sincronizada para ${nombre} (DNI ${dni}).`, "success");
+            } catch (err) {
+                showToast("Huella no estampada: " + (err && err.message ? err.message : "Cancelado."), "error");
+            }
         }
 
         function seedDefaultLookupCache() {
@@ -2362,19 +2562,6 @@
             return copy;
         }
 
-        function queueOp(op) {
-            const copy = sanitizeOpForSheets(op);
-            if ((copy.action === "sync_personas" || copy.action === "upload_local") && !copy.personas) {
-                const personas = buildPersonasPayload();
-                if (personas.length) copy.personas = personas;
-            }
-            if (op.action === "delete" || op.action === "upsert") {
-                const k = opKey(copy);
-                outbox = outbox.filter(o => opKey(o) !== k);
-            }
-            outbox.push(copy);
-            saveOutbox();
-        }
 async function fetchSheets() {
             const baseUrl = getSheetsUrl();
             let data = null;
@@ -2387,6 +2574,37 @@ async function fetchSheets() {
                 throw new Error((data && data.error) || "Respuesta inválida del servidor Apps Script.");
             }
             return data;
+        }
+
+        async function sendOp(op) {
+            const baseUrl = getSheetsUrl();
+            const options = {
+                method: "POST",
+                headers: { "Content-Type": "text/plain;charset=utf-8" },
+                body: JSON.stringify(op)
+            };
+            let data = null;
+            try {
+                const res = await fetch(baseUrl, options);
+                if (res.ok) data = await res.json();
+            } catch (e) {}
+            if (data) {
+                if (data.ok === false) throw new Error(data.error || "Sheets rechazó el registro.");
+                return;
+            }
+            await fetch(baseUrl, { ...options, mode: "no-cors" });
+        }
+
+        function queueOp(op) {
+            const copy = sanitizeOpForSheets(op);
+            const personas = buildPersonasPayload();
+            if (personas.length && !copy.personas) copy.personas = personas;
+            if (op.action === "delete" || op.action === "upsert") {
+                const k = opKey(copy);
+                outbox = outbox.filter(o => opKey(o) !== k);
+            }
+            outbox.push(copy);
+            saveOutbox();
         }
 
         async function sendOp(op) {
@@ -2408,7 +2626,6 @@ async function fetchSheets() {
             }
             await fetch(baseUrl, { ...options, mode: "no-cors" });
         }
-
         function mergeRemoteDirectoryAndFingerprints(data) {
             if (Array.isArray(data.personas) && data.personas.length) {
                 data.personas.forEach(p => {
@@ -2453,10 +2670,10 @@ async function fetchSheets() {
 
                 const deletedIds = new Set(Array.isArray(data.deleted) ? data.deleted.map(String) : []);
                 const merged = new Map(
-                    data.records
-                        .filter(r => r && r.id && !deletedIds.has(String(r.id)))
-                        .map(r => [r.id, hydrateRecordFromSheets(r)])
-                );
+    data.records
+        .filter(r => r && r.id && !deletedIds.has(String(r.id)))
+        .map(r => [r.id, hydrateRecordFromSheets(r)])
+);
 
                 outbox.forEach(op => {
                     if (op.action === "delete") merged.delete(op.id);
@@ -2817,6 +3034,7 @@ async function fetchSheets() {
                 document.getElementById("edit-dev-obs").value = rec.devolucion.observaciones || "";
             } else devSec.classList.add("hidden");
 
+            renderEditFingerprintsSection(rec);
             document.getElementById("edit-modal").classList.remove("hidden");
         }
 
@@ -2989,16 +3207,26 @@ async function fetchSheets() {
             if (!hist) return;
             hist.innerHTML = !filas.length
                 ? "<p style='margin:0; color:#64748b;'>Aún no hay traslados registrados.</p>"
-                : `<table class="doc-table" style="font-size:12px;"><thead><tr><th>Folio</th><th>Fecha</th><th>Placa</th><th>Origen</th><th>Destino</th><th>Transportista</th><th>Acta</th></tr></thead><tbody>` +
-                  filas.map(f => `<tr>
+                : `<table class="doc-table" style="font-size:12px;"><thead><tr><th>Folio</th><th>Fecha</th><th>Placa</th><th>Origen</th><th>Destino</th><th>Transportista</th><th>Acta / Huellas</th></tr></thead><tbody>` +
+                  filas.map(f => {
+                    const hTra = f.t.huellas || {};
+                    const btnHuellaEntrega = !hTra.entrega ? `<button type="button" class="btn btn-xs btn-outline" onclick="stampMissingFingerprintOnRecord('${escapeHtml(f.r.id)}', 'traslado', 'entrega', 'Autoriza / Entrega', ${f.i})">🫆 Entrega</button>` : "";
+                    const btnHuellaChofer = !hTra.transportista ? `<button type="button" class="btn btn-xs btn-outline" onclick="stampMissingFingerprintOnRecord('${escapeHtml(f.r.id)}', 'traslado', 'transportista', 'Transportista', ${f.i})">🫆 Chofer</button>` : "";
+                    const btnHuellaRecibe = !hTra.recibe ? `<button type="button" class="btn btn-xs btn-outline" onclick="stampMissingFingerprintOnRecord('${escapeHtml(f.r.id)}', 'traslado', 'recibe', 'Recibe en Destino', ${f.i})">🫆 Recibe</button>` : "";
+
+                    return `<tr>
                     <td>${escapeHtml(f.t.folio)}</td>
                     <td>${escapeHtml(formatDateTimeHuman(f.t.fecha))}</td>
                     <td><strong>${escapeHtml(f.r.placa)}</strong></td>
                     <td>${escapeHtml(f.t.sedeOrigen)}</td>
                     <td>${escapeHtml(f.t.sedeDestino)}</td>
                     <td>${escapeHtml(f.t.transportista)}</td>
-                    <td><button type="button" class="btn btn-sm btn-outline" onclick="openTrasladoActa('${escapeHtml(f.r.id)}', ${f.i})">🖨️ Imprimir</button></td>
-                  </tr>`).join("") + `</tbody></table>`;
+                    <td style="white-space:nowrap;">
+                        <button type="button" class="btn btn-xs btn-outline" onclick="openTrasladoActa('${escapeHtml(f.r.id)}', ${f.i})">🖨️ Imprimir</button>
+                        ${btnHuellaEntrega} ${btnHuellaChofer} ${btnHuellaRecibe}
+                    </td>
+                  </tr>`;
+                  }).join("") + `</tbody></table>`;
         }
 
         function handleSaveTraslado(event, imprimir) {
